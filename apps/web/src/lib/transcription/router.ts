@@ -16,7 +16,7 @@ const GROQ_FALLBACK_MAX_BYTES = 25 * 1024 * 1024;
 export function routeTranscription(
   mode: PipelineMode,
   track: AudioTrack,
-  env: { FREE_TAB_SPEAKERS?: string } = process.env,
+  env: Record<string, string | undefined> = process.env,
 ): Route {
   if (mode === "pro") {
     return { provider: "assemblyai", speakerLabels: track !== "mic" };
