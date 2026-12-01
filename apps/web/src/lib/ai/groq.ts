@@ -11,12 +11,22 @@ export function groqSummaryModel(): string {
   return process.env.GROQ_SUMMARY_MODEL?.trim() || "openai/gpt-oss-120b";
 }
 
+/**
+ * Groq's free tier limits tokens per minute; longer meetings skip Groq and stay with Gemini.
+ * About 6,000 tokens is roughly a 30-minute meeting. Override with GROQ_SUMMARY_MAX_INPUT_TOKENS.
+ */
+export function groqSummaryMaxInputTokens(): number {
+  const n = Number(process.env.GROQ_SUMMARY_MAX_INPUT_TOKENS);
+  return Number.isFinite(n) && n > 0 ? n : 6000;
+}
+
 type GroqLike = Pick<Groq, "chat">;
 
 export function createGroqSummariser(client?: GroqLike): SummaryProvider {
   const groq = () => client ?? new Groq({ apiKey: process.env.GROQ_API_KEY });
   return {
     name: "groq",
+    maxInputTokens: groqSummaryMaxInputTokens(),
     async summarise({ system, user }) {
       const model = groqSummaryModel();
       for (let attempt = 0; attempt < 2; attempt++) {

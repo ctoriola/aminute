@@ -8,7 +8,7 @@ import {
 } from "@aminute/shared";
 import { Timestamp, type Firestore } from "firebase-admin/firestore";
 import { buildSummaryUserMessage, SUMMARY_SYSTEM_PROMPT } from "@/lib/ai/prompt";
-import type { SummaryProvider } from "@/lib/ai/types";
+import { estimateTokens, type SummaryProvider } from "@/lib/ai/types";
 import { routeTranscription, summaryFallbackFor, summaryProviderFor, type ProviderName } from "@/lib/transcription/router";
 import type { TranscribeResult, TranscriptionProvider } from "@/lib/transcription/types";
 import { ProviderError, isTransient, safeDetail } from "./errors";
@@ -353,7 +353,13 @@ async function summarise(
   };
 
   const fallbackName = summaryFallbackFor(meeting.pipelineMode);
-  const fallback = fallbackName ? deps.summarisers[fallbackName] : undefined;
+  const promptTokens = estimateTokens(input.system + input.user);
+  const fallbackFits = (p?: SummaryProvider) => !!p && (!p.maxInputTokens || promptTokens <= p.maxInputTokens);
+  // Too long for the fallback (Groq's free limit): skip it, so retries stay with Gemini.
+  const fallback = fallbackName && fallbackFits(deps.summarisers[fallbackName]) ? deps.summarisers[fallbackName] : undefined;
+  if (fallbackName && deps.summarisers[fallbackName] && !fallback) {
+    log({ meetingId, provider: fallbackName, step: "summarise", code: "skipped_too_long", tokens: promptTokens });
+  }
   const asProviderError = (err: unknown) =>
     err instanceof ProviderError ? err : new ProviderError("provider_error", undefined, describe(err));
 

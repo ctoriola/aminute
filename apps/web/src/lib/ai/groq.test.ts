@@ -9,6 +9,11 @@ const valid = {
 const reply = (content: string) => ({ choices: [{ message: { content } }], usage: { prompt_tokens: 900, completion_tokens: 300 } });
 
 describe("groq summary", () => {
+  it("declares a default size limit for long meetings", () => {
+    delete process.env.GROQ_SUMMARY_MAX_INPUT_TOKENS;
+    expect(createGroqSummariser({ chat: { completions: { create: vi.fn() } } } as never).maxInputTokens).toBe(6000);
+  });
+
   it("asks for the minutes JSON schema and returns validated output", async () => {
     const create = vi.fn().mockResolvedValue(reply(JSON.stringify(valid)));
     const res = await createGroqSummariser({ chat: { completions: { create } } } as never).summarise({ system: "s", user: "u" });

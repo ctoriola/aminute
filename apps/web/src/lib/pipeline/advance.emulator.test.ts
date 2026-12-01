@@ -309,5 +309,26 @@ describe("advance (spec 7.8)", () => {
     expect(await advance("m11", d)).toBe("failed");
     expect((await meeting("m11")).error).toBe("summarizing:invalid_output");
   });
+
+  it("skips Groq for a meeting too long for it, and keeps retrying with Gemini", async () => {
+    await seed("m12", [{ track: "mic", segment: 0 }]);
+    let geminiCalls = 0;
+    let groqCalls = 0;
+    const gemini: SummaryProvider = {
+      name: "gemini",
+      async summarise() {
+        geminiCalls++;
+        if (geminiCalls === 1) throw new ProviderError("unavailable", 30_000, "http_503");
+        return { output: OUTPUT, model: "fake-flash" };
+      },
+    };
+    // A limit smaller than this meeting's prompt.
+    const groq: SummaryProvider = { name: "groq", maxInputTokens: 10, async summarise() { groqCalls++; return { output: OUTPUT, model: "g" }; } };
+    const d = deps({ summarisers: { gemini, groq }, sleep: async (ms) => tick(ms) });
+    expect(await advance("m12", d)).toBe("ready");
+    expect(groqCalls).toBe(0);
+    expect(geminiCalls).toBe(2);
+    expect((await meeting("m12")).summaryProvider).toBe("gemini");
+  });
 });
 
