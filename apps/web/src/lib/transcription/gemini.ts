@@ -48,6 +48,9 @@ export function toUtterances(raw: { speaker: string; start: string; text: string
   });
 }
 
+/** Gemini's documented audio types: wav, mp3, aiff, aac, ogg, flac. */
+const GEMINI_MIME: Record<string, string> = { "audio/mpeg": "audio/mp3", "audio/x-wav": "audio/wav", "audio/x-m4a": "audio/mp4" };
+
 async function audioPart(ai: GoogleGenAI, audio: AudioInput): Promise<Part> {
   let bytes = audio.bytes;
   if (!bytes) {
@@ -55,7 +58,8 @@ async function audioPart(ai: GoogleGenAI, audio: AudioInput): Promise<Part> {
     if (!res.ok) throw new ProviderError("provider_error", undefined, "audio_download");
     bytes = Buffer.from(await res.arrayBuffer());
   }
-  const mimeType = audio.mimeType.split(";")[0] ?? audio.mimeType;
+  const base = (audio.mimeType.split(";")[0] ?? audio.mimeType).trim().toLowerCase();
+  const mimeType = GEMINI_MIME[base] ?? base;
   if (bytes.length < GEMINI_INLINE_MAX_BYTES) {
     return { inlineData: { mimeType, data: bytes.toString("base64") } };
   }

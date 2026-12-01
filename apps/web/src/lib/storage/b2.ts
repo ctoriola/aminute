@@ -6,6 +6,7 @@ import {
   GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
+  PutBucketCorsCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -92,4 +93,34 @@ export async function deletePrefix(prefix: string): Promise<void> {
     if (keys.length) await c.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys, Quiet: true } }));
     token = page.IsTruncated ? page.NextContinuationToken : undefined;
   } while (token);
+}
+
+/**
+ * Lets browsers (dashboard, extension) PUT and GET objects with presigned URLs.
+ * Needs a B2 key allowed to change bucket settings; returns an error code otherwise.
+ */
+export async function putBucketCors(origins: string[]): Promise<"ok" | string> {
+  const { s3: c, bucket } = s3();
+  try {
+    await c.send(
+      new PutBucketCorsCommand({
+        Bucket: bucket,
+        CORSConfiguration: {
+          CORSRules: [
+            {
+              AllowedOrigins: origins,
+              AllowedMethods: ["PUT", "GET", "HEAD"],
+              AllowedHeaders: ["*"],
+              ExposeHeaders: ["ETag"],
+              MaxAgeSeconds: 3600,
+            },
+          ],
+        },
+      }),
+    );
+    return "ok";
+  } catch (err) {
+    const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
+    return `${e.name ?? "error"}_${e.$metadata?.httpStatusCode ?? 0}`;
+  }
 }

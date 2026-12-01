@@ -41,6 +41,12 @@ export function friendlyError(err: unknown): string {
     auth_not_configured: "Sign-in is not set up on the server yet (AUTH_CODE_SECRET).",
     email_send_failed: "We could not send the email. Try again shortly.",
     unauthorized: "Please sign in again.",
+    storage_not_configured: "Recording storage is not set up on the server yet (B2 settings in Vercel).",
+    unsupported_audio_type: "That audio type is not supported. Use MP3, M4A, WAV, WebM or OGG.",
+    file_too_large: "That file is over 50 MB.",
+    object_missing: "The upload did not finish. Please try again.",
+    pro_unavailable: "Pro mode is not set up on the server.",
+    not_found: "That meeting was not found.",
     network_error: "Could not reach the server. Check your connection.",
   };
   return messages[code] ?? "Something went wrong. Please try again.";
