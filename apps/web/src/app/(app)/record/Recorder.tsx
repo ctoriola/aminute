@@ -64,12 +64,26 @@ function useLevel(stream: MediaStream | null): number {
   return level;
 }
 
+/** Live bars that follow the real sound level (with a little per-bar variation so it breathes). */
 function LevelBar({ label, level }: { label: string; level: number }) {
   return (
-    <div className="space-y-1">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-        <div className="h-full bg-primary transition-[width] duration-200" style={{ width: `${Math.round(level * 100)}%` }} />
+    <div className="space-y-2">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>{label}</span>
+        <span className={cn("transition-colors", level > 0.05 ? "text-lime" : "")}>{level > 0.05 ? "Hearing sound" : "Quiet"}</span>
+      </div>
+      <div className="flex h-12 items-center gap-[3px]" aria-hidden>
+        {Array.from({ length: 40 }, (_, i) => {
+          const shape = 0.35 + 0.65 * Math.abs(Math.sin(i * 1.7));
+          const h = Math.max(0.08, Math.min(1, level * 1.6 * shape));
+          return (
+            <span
+              key={i}
+              className="w-full rounded-full bg-lime/80 transition-[height] duration-200 ease-out"
+              style={{ height: `${Math.round(h * 100)}%`, opacity: 0.35 + h * 0.65 }}
+            />
+          );
+        })}
       </div>
     </div>
   );
@@ -378,8 +392,8 @@ export function Recorder() {
               </div>
             )}
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button size="lg" onClick={start} disabled={phase === "starting"}>
-              {phase === "starting" ? "Starting…" : "Start recording"}
+            <Button size="lg" onClick={start} disabled={phase === "starting"} className="btn-lime h-12 w-full rounded-full px-7 text-base sm:w-auto">
+              <MicIcon /> {phase === "starting" ? "Starting…" : "Start recording"}
             </Button>
           </CardContent>
         </Card>
@@ -388,27 +402,37 @@ export function Recorder() {
       {active && (
         <Card>
           <CardContent className="space-y-5">
-            <div className="flex items-center gap-3">
-              <span className={cn("size-3 rounded-full", phase === "recording" ? "animate-pulse bg-red-600" : "bg-muted-foreground")} aria-hidden />
-              <span className="text-sm font-medium">{phase === "recording" ? "Recording" : "Paused"}</span>
-              <span className="ml-auto font-mono text-2xl tabular-nums">{clock(elapsed)}</span>
+            <div className="flex flex-col items-center gap-4 py-4 text-center">
+              <span className="relative grid size-24 place-items-center">
+                {phase === "recording" && (
+                  <>
+                    <span className="absolute inset-0 animate-ping rounded-full bg-red-500/20" />
+                    <span className="absolute inset-2 animate-pulse rounded-full bg-red-500/15" />
+                  </>
+                )}
+                <span className={cn("relative grid size-16 place-items-center rounded-full", phase === "recording" ? "bg-red-500 shadow-[0_0_50px_-6px_rgb(239_68_68/80%)]" : "bg-white/10")}>
+                  {phase === "recording" ? <MicIcon className="size-7 text-white" aria-hidden /> : <PauseIcon className="size-7" aria-hidden />}
+                </span>
+              </span>
+              <span className="text-sm font-medium tracking-wide">{phase === "recording" ? "Recording" : "Paused"}</span>
+              <span className="font-mono text-5xl font-medium tabular-nums tracking-tight">{clock(elapsed)}</span>
             </div>
             <div className="grid gap-3">
               <LevelBar label="Your microphone" level={micLevel} />
               {mode === "online" && <LevelBar label="Meeting audio" level={tabLevel} />}
             </div>
-            <p className="text-sm text-muted-foreground">Keep this tab open until you stop. The recording is saved in this browser as you go.</p>
-            <div className="flex flex-wrap gap-2">
+            <p className="text-center text-sm text-muted-foreground">Keep this tab open until you stop. The recording is saved in this browser as you go.</p>
+            <div className="flex flex-wrap justify-center gap-2">
               {phase === "recording" ? (
-                <Button variant="outline" onClick={() => { session.current?.pause(); setPhase("paused"); }}>
+                <Button variant="outline" className="h-11 rounded-full px-5" onClick={() => { session.current?.pause(); setPhase("paused"); }}>
                   <PauseIcon /> Pause
                 </Button>
               ) : (
-                <Button variant="outline" onClick={() => { session.current?.resume(); setPhase("recording"); }}>
+                <Button variant="outline" className="h-11 rounded-full px-5" onClick={() => { session.current?.resume(); setPhase("recording"); }}>
                   <PlayIcon /> Resume
                 </Button>
               )}
-              <Button variant="destructive" onClick={() => void finish()}>
+              <Button className="btn-lime h-11 rounded-full px-5" onClick={() => void finish()}>
                 <SquareIcon /> Stop and get minutes
               </Button>
             </div>

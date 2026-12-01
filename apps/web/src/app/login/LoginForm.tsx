@@ -83,9 +83,9 @@ export function LoginForm() {
   };
 
   return (
-    <Card>
+    <Card className="surface bg-card/80 shadow-[0_30px_80px_-30px_rgb(0_0_0/80%)] backdrop-blur-xl">
       <CardHeader>
-        <CardTitle>Sign in to {APP_NAME}</CardTitle>
+        <CardTitle className="text-xl tracking-[-0.03em]">Sign in to {APP_NAME}</CardTitle>
         <CardDescription>
           {step === "email"
             ? "We'll email you a 6-digit code. No password needed."
@@ -107,7 +107,7 @@ export function LoginForm() {
               />
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={busy || !email}>
+            <Button type="submit" className="btn-lime h-10 w-full rounded-full" disabled={busy || !email}>
               {busy ? "Sending…" : "Email me a code"}
             </Button>
           </form>
@@ -136,7 +136,7 @@ export function LoginForm() {
               </InputOTPGroup>
             </InputOTP>
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={busy || code.length !== 6}>
+            <Button type="submit" className="btn-lime h-10 w-full rounded-full" disabled={busy || code.length !== 6}>
               {busy ? "Signing in…" : "Sign in"}
             </Button>
             <div className="flex justify-between text-sm">

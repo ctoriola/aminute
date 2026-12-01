@@ -1,6 +1,7 @@
 import { APP_NAME } from "@aminute/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Logo } from "@/components/brand/Logo";
 
 export const metadata: Metadata = { title: `Privacy | ${APP_NAME}` };
 
@@ -19,10 +20,10 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 space-y-8 px-4 py-12 leading-7">
       <div className="space-y-2">
-        <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-          {APP_NAME}
+        <Link href="/" aria-label={`${APP_NAME} home`}>
+          <Logo />
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">Privacy</h1>
+        <h1 className="headline pt-6 text-5xl font-semibold">Privacy</h1>
         <p className="text-muted-foreground">
           {APP_NAME} records meetings you choose to record and turns them into minutes, highlights and action points.
           This page explains what is collected, where it goes and how to delete it.

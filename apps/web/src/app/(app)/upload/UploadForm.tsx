@@ -185,7 +185,7 @@ export function UploadForm() {
             </div>
           )}
           {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" className="w-full sm:w-auto" disabled={!file || busy}>
+          <Button type="submit" className="btn-lime h-11 w-full rounded-full px-6 sm:w-auto" disabled={!file || busy}>
             {label}
           </Button>
         </form>

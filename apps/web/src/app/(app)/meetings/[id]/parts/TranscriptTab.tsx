@@ -12,9 +12,9 @@ function clock(ms: number) {
 
 /** Me, Remote and Speaker labels in different colours (P4.7). */
 function labelColour(label: string) {
-  if (label === "Me") return "text-blue-700 dark:text-blue-400";
-  if (label.startsWith("Remote")) return "text-emerald-700 dark:text-emerald-400";
-  return "text-amber-700 dark:text-amber-400";
+  if (label === "Me") return "text-lime";
+  if (label.startsWith("Remote")) return "text-emerald-300";
+  return "text-sky-300";
 }
 
 function Highlighted({ text, query }: { text: string; query: string }) {
@@ -24,7 +24,7 @@ function Highlighted({ text, query }: { text: string; query: string }) {
     <>
       {parts.map((p, i) =>
         p.toLowerCase() === query.toLowerCase() ? (
-          <mark key={i} className="rounded bg-yellow-200 px-0.5 dark:bg-yellow-700/60">
+          <mark key={i} className="rounded bg-lime px-0.5 text-ink">
             {p}
           </mark>
         ) : (

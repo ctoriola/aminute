@@ -1,11 +1,11 @@
 "use client";
 
-import { APP_NAME } from "@aminute/shared";
 import { MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -43,8 +43,8 @@ function NavLinks() {
           key={item.href}
           href={item.href}
           className={cn(
-            "rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground",
-            pathname.startsWith(item.href) && "bg-muted text-foreground",
+            "rounded-full px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
+            pathname.startsWith(item.href) && "bg-white/8 text-foreground ring-1 ring-white/10",
           )}
         >
           {item.label}
@@ -65,14 +65,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-full flex-1 flex-col">
+    <div className="flex min-h-full flex-1 flex-col overflow-x-clip">
       <Suspense fallback={null}>
         <SignedOutRedirect />
       </Suspense>
-      <header className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-4 px-4">
-          <Link href="/meetings" className="font-semibold tracking-tight">
-            {APP_NAME}
+      <header className="sticky top-0 z-20 border-b border-white/6 bg-background/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 w-full max-w-5xl items-center gap-6 px-4">
+          <Link href="/meetings" aria-label="A Minute meetings">
+            <Logo />
           </Link>
           <nav className="hidden flex-1 items-center gap-1 sm:flex">
             <Suspense fallback={null}>
@@ -103,7 +103,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       {/* Pages always render; each waits for useAuth().user before loading data. */}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+      <main className="relative mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+        <div className="lime-glow pointer-events-none absolute -top-40 left-1/2 -z-10 size-[520px] -translate-x-1/2 opacity-40" aria-hidden />
+        <div className="animate-rise">{children}</div>
+      </main>
     </div>
   );
 }
