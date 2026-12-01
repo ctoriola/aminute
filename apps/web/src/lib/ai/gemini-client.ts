@@ -1,0 +1,51 @@
+import "server-only";
+
+import { GoogleGenAI } from "@google/genai";
+import { z } from "zod";
+import { ProviderError, providerErrorFromStatus } from "@/lib/pipeline/errors";
+
+/** GEMINI_MODEL should be the current stable Flash model from Google AI Studio. */
+export function geminiModel(): string {
+  return process.env.GEMINI_MODEL || "gemini-flash-latest";
+}
+
+export function geminiClient(): GoogleGenAI {
+  return new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+}
+
+/** JSON Schema for Gemini's responseJsonSchema, built from a zod schema. */
+export function toGeminiSchema(schema: z.ZodType): Record<string, unknown> {
+  const json = z.toJSONSchema(schema, { target: "draft-7", unrepresentable: "any" }) as Record<string, unknown>;
+  return stripKeys(json, ["$schema", "additionalProperties"]) as Record<string, unknown>;
+}
+
+function stripKeys(value: unknown, keys: string[]): unknown {
+  if (Array.isArray(value)) return value.map((v) => stripKeys(v, keys));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([k]) => !keys.includes(k))
+        .map(([k, v]) => [k, stripKeys(v, keys)]),
+    );
+  }
+  return value;
+}
+
+/** Maps a GenAI SDK error to a ProviderError. */
+export function geminiError(err: unknown): ProviderError {
+  if (err instanceof ProviderError) return err;
+  const status = (err as { status?: number }).status;
+  if (typeof status === "number") return providerErrorFromStatus(status, null);
+  return new ProviderError("provider_error", undefined, "network");
+}
+
+/** Parses model JSON text and validates it; null when invalid. */
+export function parseJson<T extends z.ZodType>(text: string | undefined, schema: T): z.infer<T> | null {
+  if (!text) return null;
+  try {
+    const parsed = schema.safeParse(JSON.parse(text));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}

@@ -21,7 +21,7 @@ export type TranscribeResult =
   | { kind: "done"; utterances: Utterance[] } // Groq, Gemini
   | { kind: "pending"; jobId: string }; // AssemblyAI (webhook later)
 
-export type AudioInput = { signedUrl: string; bytes?: Buffer; mimeType: string };
+export type AudioInput = { signedUrl: string; bytes?: Buffer; mimeType: string; durationMs?: number };
 
 export interface TranscriptionProvider {
   name: "groq" | "gemini" | "assemblyai";
