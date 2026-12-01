@@ -6,7 +6,7 @@ import { errorResponse } from "@/lib/http/errors";
 import { IN_PROGRESS, STALE_AFTER_MS, ownMeeting } from "@/lib/meetings/own";
 import { runAdvance } from "@/lib/pipeline/deps";
 
-export const maxDuration = 300;
+export const maxDuration = 60;
 export const OPTIONS = preflight;
 
 /** Fallback that keeps a meeting moving: runs advance() if nothing has moved for 2 minutes. Idempotent. */
