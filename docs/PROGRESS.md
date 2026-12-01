@@ -62,6 +62,7 @@ Charles must do (for sign-in to work on https://aminute-web.vercel.app)
 ## Phase 3: Processing pipeline (in progress)
 
 Done
+- P3.13 minutes email, P3.14 upload page (direct upload to B2), early P4.1 meetings list and meeting page.
 - P3.1 schemas (in `packages/shared`), P3.2 provider interfaces, P3.3 Groq Whisper, P3.4 Gemini transcription, P3.5 router, P3.6 Whisper clean-up, P3.7 merge, P3.8 formatTranscript, P3.9 summary prompt and Gemini summary, P3.10 fixture transcripts, P3.11 advance() with lock and self-continuation, P3.12 process and sync routes, P3.15 retry route, P3.16 outgoing webhook.
 - B2 storage module (presigned links) ready for when the bucket exists.
 
@@ -73,7 +74,8 @@ Not yet verified with live providers
 - Real Groq and Gemini calls (keys are only on Vercel). First live run: P3.14 upload on https://aminute-web.vercel.app once the B2 bucket exists.
 
 Charles must do
-- P1.6 CHECKPOINT: Backblaze B2 bucket and key (names in `apps/web/.env.example`).
 - Vercel: `INTERNAL_SECRET` (random 32+ characters) so long meetings can continue in a fresh function run.
-- Vercel > Settings > Functions: turn on Fluid Compute (free on Hobby; raises the function limit from 60 to 300 seconds). Then the pipeline routes go back to 300 seconds.
 - P3.13 CHECKPOINT: Resend details (key and sender) for the minutes email.
+
+First live test
+- Upload `fixtures/audio/shop-meeting-synthetic.mp3` at https://aminute-web.vercel.app/upload and compare the minutes with `fixtures/audio/README.md`.
