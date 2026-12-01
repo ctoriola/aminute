@@ -95,6 +95,7 @@ export function UploadForm() {
     const contentType = AUDIO_TYPES[ext];
     setError(null);
     setProgress(0);
+    let corsResult = "ok";
     try {
       setStep("creating");
       const durationMs = await readDurationMs(file);
@@ -109,9 +110,11 @@ export function UploadForm() {
           durationSeconds: durationMs ? Math.round(durationMs / 1000) : null,
         },
       });
-      const { files } = await api<{ files: { url: string; contentType: string }[] }>(`/api/meetings/${id}/upload-urls`, {
-        body: { files: [{ track: "single", segment: 0, contentType }] },
-      });
+      const { files, storageCors } = await api<{ files: { url: string; contentType: string }[]; storageCors: string }>(
+        `/api/meetings/${id}/upload-urls`,
+        { body: { files: [{ track: "single", segment: 0, contentType }] } },
+      );
+      corsResult = storageCors;
       setStep("uploading");
       await putWithProgress(files[0]!.url, file, files[0]!.contentType, setProgress);
       setStep("starting");
@@ -125,7 +128,11 @@ export function UploadForm() {
       const msg = (err as Error).message;
       setError(
         msg === "upload_blocked"
-          ? "The upload was blocked. Check your connection; if it keeps happening, the storage bucket's CORS rules need setting (see PROGRESS.md)."
+          ? corsResult === "missing_writeBuckets"
+            ? "Upload blocked: the storage bucket doesn't allow uploads from this site yet, and the B2 key in Vercel can't change that (it needs the writeBuckets permission). Use a B2 key for all buckets with Read and Write access, then try again."
+            : corsResult !== "ok"
+              ? `Upload blocked: the storage bucket's upload permissions could not be set (${corsResult}).`
+              : "The upload was blocked. Check your connection and try again."
           : msg.startsWith("upload_http_")
             ? `Storage refused the upload (${msg.slice(12)}). Please try again.`
             : friendlyError(err),

@@ -24,7 +24,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/meetings/[id]/u
     const { meeting } = await ownMeeting(user.uid, id);
     if (meeting.status !== "uploading") throw new HttpError(409, "not_uploading");
     const { files } = await parseBody(req, Body);
-    await ensureBucketCors();
+    const cors = await ensureBucketCors();
     const urls = await Promise.all(
       files.map(async (f) => {
         const ext = extFromContentType(f.contentType);
@@ -34,7 +34,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/meetings/[id]/u
         return { track: f.track, segment: f.segment, key, contentType, url: await signedPutUrl(key, contentType) };
       }),
     );
-    return withCors(req, Response.json({ files: urls }));
+    return withCors(req, Response.json({ files: urls, storageCors: cors }));
   } catch (err) {
     return withCors(req, errorResponse(err));
   }

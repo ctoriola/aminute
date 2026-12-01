@@ -1,9 +1,10 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import { adminDb } from "@/lib/firebase/admin";
 import { allowedOrigins } from "@/lib/http/cors";
 import { appUrl } from "@/lib/http/secrets";
-import { putBucketCors } from "@/lib/storage/b2";
+import { setBucketCorsNative } from "@/lib/storage/b2";
 
 /** Origins that upload straight to the bucket: the dashboard and the extension. */
 export function uploadOrigins(): string[] {
@@ -11,18 +12,22 @@ export function uploadOrigins(): string[] {
 }
 
 /**
- * Sets the bucket's CORS rules once per set of origins (remembered in Firestore `system/storageCors`).
- * Never throws: a failure is logged and recorded, and the browser upload will show a CORS error.
+ * Sets the bucket's CORS rule once per set of origins and B2 key (remembered in Firestore `system/storageCors`).
+ * Never throws. Returns "ok" or a short code (for example "missing_writeBuckets") the upload page can explain.
  */
-export async function ensureBucketCors(): Promise<void> {
+export async function ensureBucketCors(): Promise<string> {
   const origins = uploadOrigins();
+  const keyHash = createHash("sha256").update(process.env.B2_KEY_ID?.trim() ?? "").digest("hex").slice(0, 12);
+  const id = `${origins.join(",")}|${keyHash}`;
   const ref = adminDb().collection("system").doc("storageCors");
   const snap = await ref.get();
-  const key = origins.join(",");
-  if (snap.exists && snap.get("origins") === key && snap.get("result") === "ok") return;
-  const lastTry = snap.get("triedAt")?.toMillis?.() ?? 0;
-  if (snap.exists && snap.get("origins") === key && Date.now() - lastTry < 10 * 60_000) return;
-  const result = await putBucketCors(origins);
-  await ref.set({ origins: key, result, triedAt: new Date() });
+  if (snap.exists && snap.get("id") === id) {
+    const result = snap.get("result") as string;
+    const triedAt = (snap.get("triedAt")?.toMillis?.() as number | undefined) ?? 0;
+    if (result === "ok" || Date.now() - triedAt < 60_000) return result;
+  }
+  const result = await setBucketCorsNative(origins);
+  await ref.set({ id, origins: origins.join(","), result, triedAt: new Date() });
   console.log(JSON.stringify({ step: "storage_cors", code: result }));
+  return result;
 }

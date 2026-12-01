@@ -6,7 +6,6 @@ import {
   GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
-  PutBucketCorsCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -112,31 +111,60 @@ export async function deletePrefix(prefix: string): Promise<void> {
 }
 
 /**
- * Lets browsers (dashboard, extension) PUT and GET objects with presigned URLs.
- * Needs a B2 key allowed to change bucket settings; returns an error code otherwise.
+ * Sets the bucket's CORS rule with B2's native API (the documented way to allow S3 uploads from browsers).
+ * The key needs the writeBuckets capability: B2 keys limited to one bucket don't have it.
+ * Returns "ok" or a short code such as "missing_writeBuckets".
  */
-export async function putBucketCors(origins: string[]): Promise<"ok" | string> {
-  const { s3: c, bucket } = s3();
+export async function setBucketCorsNative(origins: string[], fetchImpl: typeof fetch = fetch): Promise<string> {
+  const keyId = process.env.B2_KEY_ID?.trim();
+  const appKey = process.env.B2_APPLICATION_KEY?.trim();
+  const bucketName = process.env.B2_BUCKET?.trim();
+  if (!keyId || !appKey || !bucketName) return "storage_not_configured";
   try {
-    await c.send(
-      new PutBucketCorsCommand({
-        Bucket: bucket,
-        CORSConfiguration: {
-          CORSRules: [
-            {
-              AllowedOrigins: origins,
-              AllowedMethods: ["PUT", "GET", "HEAD"],
-              AllowedHeaders: ["*"],
-              ExposeHeaders: ["ETag"],
-              MaxAgeSeconds: 3600,
-            },
-          ],
+    const authRes = await fetchImpl("https://api.backblazeb2.com/b2api/v2/b2_authorize_account", {
+      headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${appKey}`).toString("base64")}` },
+    });
+    if (!authRes.ok) return `authorize_http_${authRes.status}`;
+    const auth = (await authRes.json()) as {
+      accountId: string;
+      authorizationToken: string;
+      apiUrl: string;
+      allowed?: { bucketId?: string | null; bucketName?: string | null; capabilities?: string[] };
+    };
+    if (!auth.allowed?.capabilities?.includes("writeBuckets")) return "missing_writeBuckets";
+    const call = async (name: string, body: unknown) => {
+      const res = await fetchImpl(`${auth.apiUrl}/b2api/v2/${name}`, {
+        method: "POST",
+        headers: { Authorization: auth.authorizationToken, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error(`${name}_http_${res.status}`);
+      return res.json() as Promise<Record<string, unknown>>;
+    };
+    let bucketId = auth.allowed.bucketName === bucketName ? auth.allowed.bucketId : null;
+    if (!bucketId) {
+      const list = (await call("b2_list_buckets", { accountId: auth.accountId, bucketName })) as {
+        buckets?: { bucketId: string }[];
+      };
+      bucketId = list.buckets?.[0]?.bucketId ?? null;
+    }
+    if (!bucketId) return "bucket_not_found";
+    await call("b2_update_bucket", {
+      accountId: auth.accountId,
+      bucketId,
+      corsRules: [
+        {
+          corsRuleName: "aminuteUploads",
+          allowedOrigins: origins,
+          allowedOperations: ["s3_put", "s3_get", "s3_head"],
+          allowedHeaders: ["content-type", "range"],
+          exposeHeaders: ["etag"],
+          maxAgeSeconds: 3600,
         },
-      }),
-    );
+      ],
+    });
     return "ok";
   } catch (err) {
-    const e = err as { name?: string; message?: string; $metadata?: { httpStatusCode?: number } };
-    return `${e.name ?? "error"}_${e.$metadata?.httpStatusCode ?? 0}: ${(e.message ?? "").slice(0, 80)}`;
+    return ((err as Error).message || "error").slice(0, 60);
   }
 }
