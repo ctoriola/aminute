@@ -21,4 +21,8 @@ Checklist ticked off in Phase 8 (P8.6). Items are filled in as each part is buil
 - [ ] No secrets in the extension bundle (`git grep` and a search of `.output`).
 - [ ] Outgoing webhooks signed with HMAC-SHA256.
 
-## How to test the Firestore rules (filled in at P1.3)
+## How to test the Firestore rules (P1.3)
+- Needs Java 11+ (the emulator downloads itself on first run).
+- `pnpm test:rules` starts the Firestore emulator with project `demo-aminute` and runs `firebase/tests/rules.test.ts`.
+- Covered: own documents readable; user A cannot read user B's profile, meeting, audioFiles, transcript, outputs or action items; unscoped list queries fail; signed-out users read nothing; `authCodes` unreadable; every client write fails.
+- Deploy rules and indexes to the real project with `pnpm --filter @aminute/firebase deploy:rules` (needs `firebase login` on Charles's computer).
