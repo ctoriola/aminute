@@ -19,5 +19,21 @@ How to test
 - P0.7 done: https://aminute-web.vercel.app shows the start page.
 
 Charles must do next
-- P1.1 CHECKPOINT: create the Firebase project (Spark plan, Firestore in London `europe-west2`). See DECISIONS.md.
+- Deploy the Firestore rules and indexes from your computer (see Phase 1 below).
 - P1.6 CHECKPOINT (new, see DECISIONS.md): create the Backblaze B2 bucket and key.
+
+## Phase 1: Firebase (in progress)
+
+What works
+- P1.1: Firebase project `aminute-3b3ca` linked (`.firebaserc`).
+- P1.2: Firestore data model as zod schemas in `packages/shared/src/firestore.ts`; AI output contract in `schemas.ts`.
+- P1.3: Firestore rules (`firebase/firestore.rules`) and indexes; 7 emulator tests.
+
+How to test
+- `pnpm test:rules` (needs Java 11+).
+
+Charles must do
+- Deploy the rules and indexes once, from the repo root on your computer:
+  `npm i -g firebase-tools`, `firebase login`, `pnpm install`, `pnpm --filter @aminute/firebase deploy:rules`.
+- Add the Firebase web config and service account values to Vercel (names in `apps/web/.env.example`).
+- P1.6 CHECKPOINT: Backblaze B2 bucket and key.

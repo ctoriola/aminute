@@ -22,3 +22,4 @@ One line per decision, newest last.
   - The extension uses `firebase/auth/web-extension` (no remotely hosted code, allowed in Manifest V3).
   - The dashboard can watch meeting status with Firestore listeners; the 5-second polling and `sync` calls in the spec stay as the fallback that keeps the pipeline moving.
   - `advancing_until` lock (7.8) is claimed in a Firestore transaction.
+- 2026-12-01 P1.1: Firebase project `aminute-3b3ca` linked in `.firebaserc`. Authentication enabled; Firestore database created in production mode (signed-out reads are denied).
