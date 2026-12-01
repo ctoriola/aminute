@@ -1,3 +1,3 @@
-# WXT + React
+# extension
 
-This template should help get you started developing with React in WXT.
+A Minute Chrome extension (WXT, React, Manifest V3). See the root README and `.env.example`.
