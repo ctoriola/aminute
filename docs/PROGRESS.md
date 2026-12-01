@@ -16,5 +16,8 @@ How to test
   Or `pnpm --filter extension build` and load `apps/extension/.output/chrome-mv3` as an unpacked extension.
 - `pnpm typecheck && pnpm test && pnpm build` all pass.
 
-Charles must do
-- P0.7 CHECKPOINT: import the GitHub repo into Vercel with Root Directory `apps/web` (Hobby plan is fine). Pick a function region close to the Supabase region (London, `lhr1`, if Supabase is in London).
+- P0.7 done: https://aminute-web.vercel.app shows the start page.
+
+Charles must do next
+- P1.1 CHECKPOINT: create the Supabase project (free plan, London).
+- P1.6 CHECKPOINT (new, see DECISIONS.md): create the Backblaze B2 bucket and key.
