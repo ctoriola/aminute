@@ -6,11 +6,19 @@ import { ProviderError, providerErrorFromStatus, safeDetail } from "@/lib/pipeli
 
 /** GEMINI_MODEL should be the current stable Flash model from Google AI Studio. */
 export function geminiModel(): string {
-  return process.env.GEMINI_MODEL || "gemini-flash-latest";
+  return process.env.GEMINI_MODEL?.trim() || "gemini-flash-latest";
+}
+
+/**
+ * @google/genai 3 defaults to the Gemini API's "v1", where the "-latest" model aliases and
+ * responseJsonSchema are not available; they are on "v1beta". GEMINI_API_VERSION can override.
+ */
+export function geminiApiVersion(): string {
+  return process.env.GEMINI_API_VERSION?.trim() || "v1beta";
 }
 
 export function geminiClient(): GoogleGenAI {
-  return new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  return new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, apiVersion: geminiApiVersion() });
 }
 
 /** JSON Schema for Gemini's responseJsonSchema, built from a zod schema. */
