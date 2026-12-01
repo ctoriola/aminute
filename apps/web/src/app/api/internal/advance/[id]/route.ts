@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { runAdvance } from "@/lib/pipeline/deps";
 import { ID_PATTERN, safeEqual } from "@/lib/http/secrets";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 /** Self-continuation of advance() in a fresh function run (spec 7.8 step 6). */
 export async function POST(req: Request, ctx: RouteContext<"/api/internal/advance/[id]">) {

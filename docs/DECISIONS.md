@@ -38,3 +38,4 @@ One line per decision, newest last.
 - 2026-12-01 P3.12: Advance tests run against the Firestore emulator (`pnpm --filter web test:emulator`).
 - 2026-12-01 P3.16: Outgoing webhook header `X-AMinute-Signature: sha256=<hex HMAC-SHA256 of the raw body>` using the profile's webhook secret; https only, internal hosts refused, 10-second timeout, no redirects.
 - 2026-12-01 Vercel: deploys with `maxDuration = 300` failed; 60 succeeds, so the project runs without Fluid Compute (Hobby limit 60 s). Pipeline routes are temporarily at 60 s. Once Fluid Compute is on (Vercel > Settings > Functions), set them back to 300 (`process`, `sync`, `retry`, `internal/advance`); advance()'s 240-second budget assumes 300.
+- 2026-12-01 Fluid Compute turned on; pipeline routes back to `maxDuration = 300`.

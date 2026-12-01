@@ -6,7 +6,7 @@ import { HttpError, errorResponse } from "@/lib/http/errors";
 import { ownMeeting } from "@/lib/meetings/own";
 import { runAdvance } from "@/lib/pipeline/deps";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 export const OPTIONS = preflight;
 
 /** Starts processing an uploaded meeting (spec 8). */
