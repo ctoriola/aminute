@@ -58,3 +58,21 @@ How to test locally (no real accounts needed)
 Charles must do (for sign-in to work on https://aminute-web.vercel.app)
 - Vercel environment variables: the 4 `NEXT_PUBLIC_FIREBASE_*` values, `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `AUTH_CODE_SECRET` (random 32+ characters), `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`. Then redeploy.
 - Deploy Firestore rules and indexes (Phase 1 above).
+
+## Phase 3: Processing pipeline (in progress)
+
+Done
+- P3.1 schemas (in `packages/shared`), P3.2 provider interfaces, P3.3 Groq Whisper, P3.4 Gemini transcription, P3.5 router, P3.6 Whisper clean-up, P3.7 merge, P3.8 formatTranscript, P3.9 summary prompt and Gemini summary, P3.10 fixture transcripts, P3.11 advance() with lock and self-continuation, P3.12 process and sync routes, P3.15 retry route, P3.16 outgoing webhook.
+- B2 storage module (presigned links) ready for when the bucket exists.
+
+How to test
+- `pnpm --filter web test` (40 unit tests) and `pnpm --filter web test:emulator` (6 pipeline tests against the Firestore emulator).
+- With a Gemini key on your computer: `GEMINI_API_KEY=... pnpm --filter web test:summary --provider gemini 02-pidgin-business-meeting`, then compare with `fixtures/transcripts/*.expected.md`.
+
+Not yet verified with live providers
+- Real Groq and Gemini calls (keys are only on Vercel). First live run: P3.14 upload on https://aminute-web.vercel.app once the B2 bucket exists.
+
+Charles must do
+- P1.6 CHECKPOINT: Backblaze B2 bucket and key (names in `apps/web/.env.example`).
+- Vercel: `INTERNAL_SECRET` (random 32+ characters) so long meetings can continue in a fresh function run.
+- P3.13 CHECKPOINT: Resend details (key and sender) for the minutes email.
