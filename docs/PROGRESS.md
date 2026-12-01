@@ -58,4 +58,3 @@ How to test locally (no real accounts needed)
 Charles must do (for sign-in to work on https://aminute-web.vercel.app)
 - Vercel environment variables: the 4 `NEXT_PUBLIC_FIREBASE_*` values, `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `AUTH_CODE_SECRET` (random 32+ characters), `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`. Then redeploy.
 - Deploy Firestore rules and indexes (Phase 1 above).
-- Firebase console > Authentication > Settings > Authorized domains: add `aminute-web.vercel.app`.
