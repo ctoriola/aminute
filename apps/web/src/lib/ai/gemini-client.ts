@@ -2,7 +2,7 @@ import "server-only";
 
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-import { ProviderError, providerErrorFromStatus } from "@/lib/pipeline/errors";
+import { ProviderError, providerErrorFromStatus, safeDetail } from "@/lib/pipeline/errors";
 
 /** GEMINI_MODEL should be the current stable Flash model from Google AI Studio. */
 export function geminiModel(): string {
@@ -34,9 +34,9 @@ function stripKeys(value: unknown, keys: string[]): unknown {
 /** Maps a GenAI SDK error to a ProviderError. */
 export function geminiError(err: unknown): ProviderError {
   if (err instanceof ProviderError) return err;
-  const status = (err as { status?: number }).status;
-  if (typeof status === "number") return providerErrorFromStatus(status, null);
-  return new ProviderError("provider_error", undefined, "network");
+  const e = err as { status?: number; message?: string; name?: string };
+  if (typeof e.status === "number") return providerErrorFromStatus(e.status, null, e.message);
+  return new ProviderError("provider_error", undefined, `${e.name ?? "error"}: ${safeDetail(e.message)}`);
 }
 
 /** Parses model JSON text and validates it; null when invalid. */

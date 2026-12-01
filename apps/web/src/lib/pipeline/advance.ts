@@ -11,7 +11,7 @@ import { buildSummaryUserMessage, SUMMARY_SYSTEM_PROMPT } from "@/lib/ai/prompt"
 import type { SummaryProvider } from "@/lib/ai/types";
 import { routeTranscription, summaryProviderFor, type ProviderName } from "@/lib/transcription/router";
 import type { TranscribeResult, TranscriptionProvider } from "@/lib/transcription/types";
-import { ProviderError } from "./errors";
+import { ProviderError, safeDetail } from "./errors";
 import { formatTranscript } from "./formatTranscript";
 import { claimLock, releaseLock } from "./lock";
 import { mergeTracks } from "./merge";
@@ -230,14 +230,14 @@ async function transcribeOne(
     } catch (err) {
       const fb = route.fallback;
       if (!fb || (file.sizeBytes ?? Number.POSITIVE_INFINITY) > fb.maxBytes) throw err;
-      log({ meetingId, fileId: file.id, provider: route.provider, step: "transcribe", code: (err as ProviderError).code ?? "error", fallback: fb.provider });
+      log({ meetingId, fileId: file.id, provider: route.provider, step: "transcribe", code: (err as ProviderError).code ?? "error", detail: describe(err), fallback: fb.provider });
       used = fb.provider;
       result = await call(fb.provider);
     }
   } catch (err) {
-    const pe = err instanceof ProviderError ? err : new ProviderError("provider_error");
+    const pe = err instanceof ProviderError ? err : new ProviderError("provider_error", undefined, describe(err));
     const ms = deps.now().getTime() - t0;
-    log({ meetingId, fileId: file.id, provider: used, step: "transcribe", code: pe.code, ms });
+    log({ meetingId, fileId: file.id, provider: used, step: "transcribe", code: pe.code, detail: pe.detail, ms });
     if (pe.code === "rate_limited") {
       // Rate limits don't count as failed attempts; wait and let sync or the next run continue.
       await ref.update({
@@ -347,8 +347,8 @@ async function summarise(
       }),
     });
   } catch (err) {
-    const pe = err instanceof ProviderError ? err : new ProviderError("provider_error");
-    log({ meetingId, provider: providerName, step: "summarise", code: pe.code, ms: deps.now().getTime() - t0 });
+    const pe = err instanceof ProviderError ? err : new ProviderError("provider_error", undefined, describe(err));
+    log({ meetingId, provider: providerName, step: "summarise", code: pe.code, detail: pe.detail, ms: deps.now().getTime() - t0 });
     if (pe.code === "rate_limited") {
       await touch({ error: "summarizing:rate_limited" });
       return "waiting";
@@ -408,4 +408,11 @@ async function summarise(
     await deps.onReady(meetingId).catch(() => log({ meetingId, step: "on_ready", code: "notify_failed" }));
   }
   return "ready";
+}
+
+/** Log-safe description of any error. */
+function describe(err: unknown): string {
+  if (err instanceof ProviderError) return err.detail ?? err.code;
+  const e = err as { name?: string; code?: string; message?: string };
+  return `${e.name ?? "error"}${e.code ? `(${e.code})` : ""}: ${safeDetail(e.message)}`;
 }

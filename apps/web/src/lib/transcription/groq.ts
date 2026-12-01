@@ -2,7 +2,7 @@ import "server-only";
 
 import Groq, { toFile } from "groq-sdk";
 import { z } from "zod";
-import { ProviderError, providerErrorFromStatus } from "@/lib/pipeline/errors";
+import { ProviderError, providerErrorFromStatus, safeDetail } from "@/lib/pipeline/errors";
 import type { AudioInput, TranscribeOptions, TranscribeResult, TranscriptionProvider, Utterance } from "./types";
 
 export const GROQ_MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
@@ -69,12 +69,12 @@ export function createGroqProvider(client?: GroqLike): TranscriptionProvider {
         return { kind: "done", utterances: segmentsToUtterances(res) };
       } catch (err) {
         if (err instanceof ProviderError) throw err;
-        const e = err as { status?: number; headers?: Headers | Record<string, string> };
+        const e = err as { status?: number; headers?: Headers | Record<string, string>; message?: string; name?: string };
         if (typeof e.status === "number") {
           const retry = e.headers instanceof Headers ? e.headers.get("retry-after") : e.headers?.["retry-after"];
-          throw providerErrorFromStatus(e.status, retry);
+          throw providerErrorFromStatus(e.status, retry, e.message);
         }
-        throw new ProviderError("provider_error", undefined, "network");
+        throw new ProviderError("provider_error", undefined, `${e.name ?? "error"}: ${safeDetail(e.message)}`);
       }
     },
   };
