@@ -23,3 +23,8 @@ One line per decision, newest last.
   - The dashboard can watch meeting status with Firestore listeners; the 5-second polling and `sync` calls in the spec stay as the fallback that keeps the pipeline moving.
   - `advancing_until` lock (7.8) is claimed in a Firestore transaction.
 - 2026-12-01 P1.1: Firebase project `aminute-3b3ca` linked in `.firebaserc`. Authentication enabled; Firestore database created in production mode (signed-out reads are denied).
+- 2026-12-01 P2.2: Next.js 16 renamed `middleware.ts` to `proxy.ts`. The proxy only checks that the `__session` cookie exists (optimistic redirect); every API route verifies the user with firebase-admin.
+- 2026-12-01 P2.3: Sign-in codes: 6 digits, HMAC-SHA256 with `AUTH_CODE_SECRET`, 10-minute expiry, 5 wrong attempts lock the code, at most 5 codes per email per hour and one per 30 seconds. Stored in `authCodes/{sha256(email)}`. Without a Resend key, and only when running against the emulators, codes go to the emulator-only `devOutbox` collection so local tests can read them.
+- 2026-12-01 P2.4: Dashboard pages are client components: they read the user's own data from Firestore (live listeners, allowed by the rules) and write through the API with `Authorization: Bearer <ID token>`, the same as the extension. shadcn/ui 4 with the `base-nova` style (Base UI primitives: use the `render` prop instead of `asChild`).
+- 2026-12-01 P2.7: Added `PATCH /api/profile` (zod-validated; also records `consentAck` and `freeModeNoticeAck` for P5.5) and `POST /api/profile/webhook-secret`. Outgoing webhook URLs must be https. A signing secret is generated the first time a URL is saved.
+- 2026-12-01 P2.8: Privacy page contact uses `NEXT_PUBLIC_SUPPORT_EMAIL` when set.

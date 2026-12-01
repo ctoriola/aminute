@@ -22,7 +22,7 @@ Charles must do next
 - Deploy the Firestore rules and indexes from your computer (see Phase 1 below).
 - P1.6 CHECKPOINT (new, see DECISIONS.md): create the Backblaze B2 bucket and key.
 
-## Phase 1: Firebase (in progress)
+## Phase 1: Firebase (P1.6 B2 bucket still to do)
 
 What works
 - P1.1: Firebase project `aminute-3b3ca` linked (`.firebaserc`).
@@ -37,3 +37,25 @@ Charles must do
   `npm i -g firebase-tools`, `firebase login`, `pnpm install`, `pnpm --filter @aminute/firebase deploy:rules`.
 - Add the Firebase web config and service account values to Vercel (names in `apps/web/.env.example`).
 - P1.6 CHECKPOINT: Backblaze B2 bucket and key.
+
+## Phase 2: Web app shell and auth (2026-12-01)
+
+What works
+- Sign-in with a 6-digit email code (`/login`), Firebase custom tokens, httpOnly `__session` cookie for the dashboard, Bearer ID tokens for API calls.
+- `proxy.ts` sends signed-out visitors from /meetings, /upload and /settings to /login.
+- App shell with Meetings, Upload, Settings and Sign out; phone menu below 640 px.
+- Settings: name, organisation, email summaries, audio retention (3/7/30 days), custom vocabulary, outgoing webhook URL with generated secret, processing mode panel and Free mode note.
+- Public `/privacy` page.
+- API: `/api/auth/send-code`, `/api/auth/verify-code`, `/api/auth/session`, `/api/auth/signout`, `/api/me`, `/api/config`, `PATCH /api/profile`, `/api/profile/webhook-secret`. CORS only for `EXTENSION_ORIGINS`.
+- The admin module fails the build if a client component imports it (checked).
+
+How to test locally (no real accounts needed)
+- Terminal 1: `pnpm dev:emulators` (needs Java 11+).
+- Terminal 2, in `apps/web`: `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-aminute pnpm dev`
+- Sign in at http://localhost:3000/login; the code is in the emulator's `devOutbox` collection (Emulator UI or REST).
+- Checked in this session: 16 API checks (codes, lockout, single use, Bearer and cookie auth, CORS allowed/denied, /api/config) and browser runs of login, navigation, sign-out, settings save and reload at phone width.
+
+Charles must do (for sign-in to work on https://aminute-web.vercel.app)
+- Vercel environment variables: the 4 `NEXT_PUBLIC_FIREBASE_*` values, `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `AUTH_CODE_SECRET` (random 32+ characters), `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`. Then redeploy.
+- Deploy Firestore rules and indexes (Phase 1 above).
+- Firebase console > Authentication > Settings > Authorized domains: add `aminute-web.vercel.app`.
