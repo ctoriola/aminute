@@ -1,32 +1,45 @@
 "use client";
 
+import { MinutesOutputSchema, type MinutesOutput } from "@aminute/shared";
+import { CopyIcon, PencilIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { IN_PROGRESS_STATUSES, ModeBadge, StatusBadge, meetingErrorMessage } from "@/components/meetings/StatusBadge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { IN_PROGRESS_STATUSES, meetingErrorMessage } from "@/components/meetings/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, friendlyError } from "@/lib/api/client";
-import { useActionItems, useMeeting, useMeetingOutput } from "@/lib/data/meetings";
+import { useActionItems, useMeeting, useMeetingOutput, useTranscript } from "@/lib/data/meetings";
+import { useProfile } from "@/lib/data/useProfile";
+import { actionPointsText, minutesText } from "@/lib/meetings/plainText";
+import { ActionsTab } from "./parts/ActionsTab";
+import { MeetingHeader } from "./parts/MeetingHeader";
+import { MinutesTab } from "./parts/MinutesTab";
+import { SpeakersPanel } from "./parts/SpeakersPanel";
+import { SummaryTab } from "./parts/SummaryTab";
+import { TranscriptTab } from "./parts/TranscriptTab";
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2 text-sm leading-6">{children}</CardContent>
-    </Card>
-  );
+async function copy(text: string, what: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(`${what} copied`);
+  } catch {
+    toast.error("Couldn't copy. Select the text and copy it instead.");
+  }
 }
 
-/** Basic meeting page: live status, then the minutes. Phase 4 adds tabs, editing and exports. */
 export function MeetingView({ id }: { id: string }) {
   const { data: meeting, loading, error } = useMeeting(id);
   const ready = meeting?.status === "ready";
   const { data: outputDoc } = useMeetingOutput(id, ready);
   const { data: items } = useActionItems(id, ready);
+  const { data: transcript } = useTranscript(id, ready);
+  const { profile } = useProfile();
   const [retrying, setRetrying] = useState(false);
+  const [tab, setTab] = useState("summary");
+  const [draft, setDraft] = useState<MinutesOutput | null>(null);
+  const [saving, setSaving] = useState(false);
   const inProgress = meeting ? IN_PROGRESS_STATUSES.includes(meeting.status) : false;
 
   // Fallback that keeps the pipeline moving while this page is open (spec 3, step 10).
@@ -47,6 +60,10 @@ export function MeetingView({ id }: { id: string }) {
     );
   }
 
+  const output = outputDoc ? (outputDoc.editedOutput ?? outputDoc.output) : null;
+  const dateLabel = (meeting.startedAt ?? meeting.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const title = meeting.title || output?.title || "Untitled meeting";
+
   const retry = async () => {
     setRetrying(true);
     try {
@@ -58,35 +75,42 @@ export function MeetingView({ id }: { id: string }) {
     }
   };
 
-  const output = outputDoc ? (outputDoc.editedOutput ?? outputDoc.output) : null;
-  const when = (meeting.startedAt ?? meeting.createdAt).toLocaleDateString("en-GB", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric",
-  });
+  const saveDraft = async () => {
+    if (!draft) return;
+    const parsed = MinutesOutputSchema.safeParse(draft);
+    if (!parsed.success) return toast.error("Some fields are empty or invalid. Check the minutes and try again.");
+    setSaving(true);
+    try {
+      await api(`/api/meetings/${id}/output`, { method: "PATCH", body: { editedOutput: parsed.data } });
+      setDraft(null);
+      toast.success("Minutes saved");
+    } catch (err) {
+      toast.error(friendlyError(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const resetToAi = async () => {
+    if (!confirm("Discard your edits and go back to the AI version?")) return;
+    try {
+      await api(`/api/meetings/${id}/output`, { method: "PATCH", body: { reset: true } });
+      setDraft(null);
+      toast.success("Back to the AI version");
+    } catch (err) {
+      toast.error(friendlyError(err));
+    }
+  };
 
   return (
     <article className="space-y-4">
-      <header className="space-y-2">
-        <Link href="/meetings" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-          ← Meetings
-        </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">{meeting.title || "Untitled meeting"}</h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>{when}</span>
-          <ModeBadge mode={meeting.pipelineMode} />
-          <StatusBadge status={meeting.status} />
-          {ready && (
-            <a href={`/api/meetings/${id}/docx`} className={buttonVariants({ variant: "outline", size: "sm", className: "ml-auto" })} download>
-              Download Word
-            </a>
-          )}
-        </div>
-      </header>
+      <MeetingHeader key={meeting.title ?? ""} meeting={meeting} />
 
       {inProgress && (
         <Card>
           <CardContent className="text-sm">
-            {meeting.status === "summarizing" ? "Writing the minutes…" : "Transcribing the recording…"} This usually takes a
-            few minutes. You can leave this page; you&apos;ll get an email when the minutes are ready.
+            {meeting.status === "summarizing" ? "Writing the minutes…" : "Transcribing the recording…"} This usually takes a few
+            minutes. You can leave this page; you&apos;ll get an email when the minutes are ready.
           </CardContent>
         </Card>
       )}
@@ -104,99 +128,74 @@ export function MeetingView({ id }: { id: string }) {
 
       {ready && output && (
         <>
-          <Section title="Summary">
-            <p>{output.summary}</p>
-            {output.highlights.length > 0 && (
-              <ul className="list-disc space-y-1 pl-5">
-                {output.highlights.map((h, i) => (
-                  <li key={i}>{h}</li>
-                ))}
-              </ul>
+          {transcript && profile && (
+            <SpeakersPanel key={id} meetingId={id} transcript={transcript} output={output} myName={profile.fullName} />
+          )}
+
+          <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
+            <div className="flex flex-wrap items-center gap-2">
+              <TabsList className="overflow-x-auto">
+                <TabsTrigger value="summary">Summary</TabsTrigger>
+                <TabsTrigger value="minutes">Minutes</TabsTrigger>
+                <TabsTrigger value="actions">Action points{items.length ? ` (${items.length})` : ""}</TabsTrigger>
+                <TabsTrigger value="transcript">Transcript</TabsTrigger>
+              </TabsList>
+              <div className="ml-auto flex flex-wrap gap-2">
+                {(tab === "summary" || tab === "minutes") && !draft && (
+                  <>
+                    <Button variant="outline" size="sm" onClick={() => copy(minutesText(title, dateLabel, output, items), "Minutes")}>
+                      <CopyIcon /> Copy minutes
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setDraft(structuredClone(output))}>
+                      <PencilIcon /> Edit
+                    </Button>
+                  </>
+                )}
+                {tab === "actions" && items.length > 0 && (
+                  <Button variant="outline" size="sm" onClick={() => copy(actionPointsText(items), "Action points")}>
+                    <CopyIcon /> Copy action points
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {draft && (tab === "summary" || tab === "minutes") && (
+              <div className="sticky top-14 z-10 flex flex-wrap items-center gap-2 rounded-md border bg-background/95 p-2 text-sm backdrop-blur">
+                <span className="mr-auto">Editing the minutes (both the Summary and Minutes tabs).</span>
+                <Button size="sm" variant="ghost" onClick={() => setDraft(null)} disabled={saving}>
+                  Cancel
+                </Button>
+                <Button size="sm" onClick={saveDraft} disabled={saving}>
+                  {saving ? "Saving…" : "Save"}
+                </Button>
+              </div>
             )}
-          </Section>
+            {!draft && outputDoc?.editedOutput && (tab === "summary" || tab === "minutes") && (
+              <p className="text-xs text-muted-foreground">
+                You edited these minutes.{" "}
+                <button className="underline underline-offset-4" onClick={resetToAi}>
+                  Reset to AI version
+                </button>
+              </p>
+            )}
 
-          {items.length > 0 && (
-            <Section title="Action points">
-              <ul className="space-y-3">
-                {items.map((a) => (
-                  <li key={a.id} className="rounded-md border p-3">
-                    <p className="font-medium">{a.task}</p>
-                    <p className="text-muted-foreground">
-                      {a.owner}
-                      {a.dueDate ? ` · due ${a.dueDate}` : a.dueText ? ` · ${a.dueText}` : ""} · {a.priority} priority
-                    </p>
-                    {a.quote && <p className="mt-1 italic text-muted-foreground">“{a.quote}”</p>}
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
-
-          {output.minutes.length > 0 && (
-            <Section title="Minutes">
-              {output.minutes.map((m, i) => (
-                <div key={i} className="space-y-1">
-                  <p className="font-medium">
-                    {m.topic} <span className="font-normal text-muted-foreground">({m.start_time})</span>
-                  </p>
-                  <p>{m.discussion}</p>
-                  {m.resolutions.length > 0 && (
-                    <ul className="list-disc pl-5">
-                      {m.resolutions.map((r, j) => (
-                        <li key={j}>{r}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              ))}
-            </Section>
-          )}
-
-          {output.decisions.length > 0 && (
-            <Section title="Decisions">
-              <ul className="list-disc space-y-1 pl-5">
-                {output.decisions.map((d, i) => (
-                  <li key={i}>{d.decision}</li>
-                ))}
-              </ul>
-            </Section>
-          )}
-
-          {(output.open_questions.length > 0 || output.uncertainties.length > 0) && (
-            <Section title="Open questions">
-              <ul className="list-disc space-y-1 pl-5">
-                {[...output.open_questions, ...output.uncertainties].map((q, i) => (
-                  <li key={i}>{q}</li>
-                ))}
-              </ul>
-            </Section>
-          )}
-
-          {output.next_meeting && (
-            <Section title="Next meeting">
-              {output.next_meeting.date_text && <p>{output.next_meeting.date_text}</p>}
-              {output.next_meeting.proposed_agenda.length > 0 && (
-                <ul className="list-disc pl-5">
-                  {output.next_meeting.proposed_agenda.map((a, i) => (
-                    <li key={i}>{a}</li>
-                  ))}
-                </ul>
-              )}
-            </Section>
-          )}
-
-          {output.attendees.length > 0 && (
-            <Section title="Speakers">
-              <ul className="space-y-1">
-                {output.attendees.map((a, i) => (
-                  <li key={i}>
-                    {a.label}
-                    {a.suggested_name ? ` → ${a.suggested_name} (${a.confidence} confidence)` : ""}
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
+            <Card>
+              <CardContent>
+                <TabsContent value="summary">
+                  <SummaryTab output={output} draft={draft} setDraft={setDraft} />
+                </TabsContent>
+                <TabsContent value="minutes">
+                  <MinutesTab output={output} draft={draft} setDraft={setDraft} />
+                </TabsContent>
+                <TabsContent value="actions">
+                  <ActionsTab meetingId={id} items={items} />
+                </TabsContent>
+                <TabsContent value="transcript">
+                  {transcript ? <TranscriptTab transcript={transcript} /> : <p className="text-sm text-muted-foreground">Loading…</p>}
+                </TabsContent>
+              </CardContent>
+            </Card>
+          </Tabs>
         </>
       )}
     </article>
