@@ -1,0 +1,11 @@
+{
+  "name": "a-minute",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A Minute: records meetings and produces minutes, highlights and action points.",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {}
+}
