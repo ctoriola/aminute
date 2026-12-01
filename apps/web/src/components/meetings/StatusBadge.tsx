@@ -29,6 +29,7 @@ export function meetingErrorMessage(error: string | null): string {
     no_speech: "No speech was found in this recording.",
     no_audio: "The recording is missing.",
     rate_limited: "The free service limit was reached. It will retry automatically.",
+    provider_busy: "The AI service was too busy to write the minutes. Retry in a few minutes.",
     too_large: "This recording is too large to process.",
     invalid_output: "The AI returned an unreadable answer. Retry usually fixes this.",
     refused: "The AI declined to process this recording.",

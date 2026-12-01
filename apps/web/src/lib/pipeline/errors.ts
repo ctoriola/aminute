@@ -1,4 +1,5 @@
-export type ProviderErrorCode = "rate_limited" | "refused" | "invalid_output" | "too_large" | "provider_error";
+/** "unavailable" = the provider is temporarily busy or down (HTTP 5xx): retry later, like a rate limit. */
+export type ProviderErrorCode = "rate_limited" | "unavailable" | "refused" | "invalid_output" | "too_large" | "provider_error";
 
 /** Thrown by every provider; advance() decides what to do (spec 7.2). Never include user content. */
 export class ProviderError extends Error {
@@ -30,5 +31,13 @@ export function providerErrorFromStatus(status: number, retryAfterHeader?: strin
     return new ProviderError("rate_limited", Number.isFinite(secs) && secs > 0 ? secs * 1000 : 60_000, detail);
   }
   if (status === 413) return new ProviderError("too_large", undefined, detail);
+  if (status === 500 || status === 502 || status === 503 || status === 504) {
+    return new ProviderError("unavailable", 30_000, detail);
+  }
   return new ProviderError("provider_error", undefined, detail);
+}
+
+/** Errors worth retrying later without counting as a failure. */
+export function isTransient(err: ProviderError): boolean {
+  return err.code === "rate_limited" || err.code === "unavailable";
 }

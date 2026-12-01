@@ -13,3 +13,11 @@ describe("safeDetail", () => {
     expect(providerErrorFromStatus(404, null, "models/gemini-x is not found").detail).toBe("http_404 models/gemini-x is not found");
   });
 });
+
+describe("transient errors", () => {
+  it("maps 5xx to unavailable", () => {
+    expect(providerErrorFromStatus(503, null, "high demand").code).toBe("unavailable");
+    expect(providerErrorFromStatus(500, null).code).toBe("unavailable");
+    expect(providerErrorFromStatus(400, null).code).toBe("provider_error");
+  });
+});

@@ -234,4 +234,59 @@ describe("advance (spec 7.8)", () => {
     const t = (await db.doc("transcripts/m6").get()).data()!;
     expect(t.utterances[0].speaker).toBe("Speaker");
   });
+
+  it("retries a busy summary provider in the same run, then finishes", async () => {
+    await seed("m7", [{ track: "mic", segment: 0 }]);
+    let calls = 0;
+    const gemini: SummaryProvider = {
+      name: "gemini",
+      async summarise() {
+        calls++;
+        if (calls <= 2) throw new ProviderError("unavailable", 30_000, "http_503 high demand");
+        return { output: OUTPUT, model: "fake" };
+      },
+    };
+    const slept: number[] = [];
+    const d = deps({ summarisers: { gemini }, sleep: async (ms) => { slept.push(ms); tick(ms); } });
+    expect(await advance("m7", d)).toBe("ready");
+    expect(calls).toBe(3);
+    expect(slept).toEqual([10_000, 25_000]);
+  });
+
+  it("waits while the summary provider stays busy, and fails after 5 busy runs", async () => {
+    await seed("m8", [{ track: "mic", segment: 0 }]);
+    const gemini: SummaryProvider = {
+      name: "gemini",
+      async summarise() {
+        throw new ProviderError("unavailable", 30_000, "http_503");
+      },
+    };
+    const d = deps({ summarisers: { gemini }, sleep: async (ms) => tick(ms) });
+    expect(await advance("m8", d)).toBe("waiting");
+    expect(await meeting("m8")).toMatchObject({ status: "summarizing", error: "summarizing:unavailable", summaryBusyRuns: 1 });
+    for (let i = 0; i < 4; i++) {
+      tick(180_000);
+      await advance("m8", d);
+    }
+    expect(await meeting("m8")).toMatchObject({ status: "failed", error: "summarizing:provider_busy" });
+  });
+
+  it("treats a busy transcription provider like a rate limit", async () => {
+    await seed("m9", [{ track: "mic", segment: 0 }]);
+    let busy = true;
+    const groq: TranscriptionProvider = {
+      name: "groq",
+      async transcribe() {
+        if (busy) throw new ProviderError("unavailable", 30_000);
+        return { kind: "done", utterances: [{ speaker: "", startMs: 0, endMs: 1000, text: "Shall we begin the review" }] };
+      },
+    };
+    const d = deps({ transcribers: { groq }, sleep: async (ms) => tick(ms) });
+    expect(await advance("m9", d)).toBe("waiting");
+    expect((await file("m9", "mic-0")).attempts).toBe(0);
+    busy = false;
+    tick(31_000);
+    expect(await advance("m9", d)).toBe("ready");
+  });
 });
+

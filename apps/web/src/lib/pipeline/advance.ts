@@ -11,12 +11,16 @@ import { buildSummaryUserMessage, SUMMARY_SYSTEM_PROMPT } from "@/lib/ai/prompt"
 import type { SummaryProvider } from "@/lib/ai/types";
 import { routeTranscription, summaryProviderFor, type ProviderName } from "@/lib/transcription/router";
 import type { TranscribeResult, TranscriptionProvider } from "@/lib/transcription/types";
-import { ProviderError, safeDetail } from "./errors";
+import { ProviderError, isTransient, safeDetail } from "./errors";
 import { formatTranscript } from "./formatTranscript";
 import { claimLock, releaseLock } from "./lock";
 import { mergeTracks } from "./merge";
 
 export const MAX_FILE_ATTEMPTS = 3;
+/** Runs in a row that found the summary provider busy before the meeting fails. */
+export const MAX_SUMMARY_BUSY_RUNS = 5;
+/** In-run waits before retrying a busy summary provider. */
+export const SUMMARY_RETRY_DELAYS_MS = [10_000, 25_000];
 export const PARALLEL_FILES = 3;
 /** Don't start a new batch of files when less than this is left of the budget. */
 export const BATCH_RESERVE_MS = 90_000;
@@ -41,6 +45,8 @@ export type AdvanceDeps = {
   onReady?: (meetingId: string) => Promise<void>;
   webhookUrl?: string;
   log?: (entry: Record<string, unknown>) => void;
+  /** Waits between in-run retries (tests pass a fake). */
+  sleep?: (ms: number) => Promise<void>;
 };
 
 export type AdvanceOutcome =
@@ -135,7 +141,7 @@ async function run(
 
   if (status === "summarizing") {
     if (elapsed() > deps.budgetMs - SUMMARY_RESERVE_MS) return "continued";
-    return summarise(meetingId, meeting, profile, deps, touch, fail, log);
+    return summarise(meetingId, meeting, profile, deps, touch, fail, log, () => deps.budgetMs - elapsed());
   }
   return "nothing_to_do";
 }
@@ -238,13 +244,13 @@ async function transcribeOne(
     const pe = err instanceof ProviderError ? err : new ProviderError("provider_error", undefined, describe(err));
     const ms = deps.now().getTime() - t0;
     log({ meetingId, fileId: file.id, provider: used, step: "transcribe", code: pe.code, detail: pe.detail, ms });
-    if (pe.code === "rate_limited") {
-      // Rate limits don't count as failed attempts; wait and let sync or the next run continue.
+    if (isTransient(pe)) {
+      // Rate limits and "busy" answers don't count as failed attempts; wait and let sync or the next run continue.
       await ref.update({
         status: "uploaded",
         attempts: attempts - 1,
         nextAttemptAt: new Date(deps.now().getTime() + (pe.retryAfterMs ?? 60_000)),
-        error: "rate_limited",
+        error: pe.code,
       });
       return "rate_limited";
     }
@@ -319,8 +325,10 @@ async function summarise(
   touch: (extra?: Record<string, unknown>) => Promise<unknown>,
   fail: (error: string) => Promise<"failed">,
   log: (e: Record<string, unknown>) => void,
+  remainingMs: () => number,
 ): Promise<AdvanceOutcome> {
   const { db } = deps;
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const providerName = summaryProviderFor(meeting.pipelineMode);
   const provider = deps.summarisers[providerName];
   if (!provider) return fail("summarizing:provider_unavailable");
@@ -330,32 +338,43 @@ async function summarise(
   const speakerMap = (transcript.get("speakerMap") as Record<string, string> | undefined) ?? {};
   const date = toDate(meeting.startedAt) ?? toDate(meeting.createdAt) ?? deps.now();
 
-  const t0 = deps.now().getTime();
-  let result;
-  try {
-    result = await provider.summarise({
-      system: SUMMARY_SYSTEM_PROMPT,
-      user: buildSummaryUserMessage({
-        title: meeting.title,
-        date,
-        mode: meeting.mode,
-        platform: meeting.platform,
-        recordedBy: profile.fullName ?? null,
-        organisation: profile.organisationName ?? null,
-        speakerMap,
-        transcript: formatTranscript(utterances, speakerMap),
-      }),
-    });
-  } catch (err) {
-    const pe = err instanceof ProviderError ? err : new ProviderError("provider_error", undefined, describe(err));
-    log({ meetingId, provider: providerName, step: "summarise", code: pe.code, detail: pe.detail, ms: deps.now().getTime() - t0 });
-    if (pe.code === "rate_limited") {
-      await touch({ error: "summarizing:rate_limited" });
+  const input = {
+    system: SUMMARY_SYSTEM_PROMPT,
+    user: buildSummaryUserMessage({
+      title: meeting.title,
+      date,
+      mode: meeting.mode,
+      platform: meeting.platform,
+      recordedBy: profile.fullName ?? null,
+      organisation: profile.organisationName ?? null,
+      speakerMap,
+      transcript: formatTranscript(utterances, speakerMap),
+    }),
+  };
+
+  let result: Awaited<ReturnType<SummaryProvider["summarise"]>> | null = null;
+  for (let attempt = 0; !result; attempt++) {
+    const t0 = deps.now().getTime();
+    try {
+      result = await provider.summarise(input);
+      log({ meetingId, provider: providerName, step: "summarise", code: "done", ms: deps.now().getTime() - t0 });
+    } catch (err) {
+      const pe = err instanceof ProviderError ? err : new ProviderError("provider_error", undefined, describe(err));
+      log({ meetingId, provider: providerName, step: "summarise", code: pe.code, detail: pe.detail, ms: deps.now().getTime() - t0 });
+      if (!isTransient(pe)) return fail(`summarizing:${pe.code}`);
+      const delay = SUMMARY_RETRY_DELAYS_MS[attempt];
+      // Busy or rate-limited: wait and retry in this run while time allows (another call may take up to a minute).
+      if (delay !== undefined && remainingMs() > delay + SUMMARY_RESERVE_MS) {
+        await sleep(delay);
+        continue;
+      }
+      const busyRuns = ((meeting as MeetingDoc & { summaryBusyRuns?: number }).summaryBusyRuns ?? 0) + 1;
+      if (busyRuns >= MAX_SUMMARY_BUSY_RUNS) return fail("summarizing:provider_busy");
+      // Stay in "summarizing"; sync (or the next run) tries again after a pause.
+      await touch({ error: `summarizing:${pe.code}`, summaryBusyRuns: busyRuns });
       return "waiting";
     }
-    return fail(`summarizing:${pe.code}`);
   }
-  log({ meetingId, provider: providerName, step: "summarise", code: "done", ms: deps.now().getTime() - t0 });
 
   const now = deps.now();
   const outputRef = db.collection(COLLECTIONS.meetingOutputs).doc(meetingId);
@@ -397,6 +416,7 @@ async function summarise(
   batch.update(db.collection(COLLECTIONS.meetings).doc(meetingId), {
     status: "ready",
     error: null,
+    summaryBusyRuns: 0,
     summaryProvider: providerName,
     title: meeting.title?.trim() ? meeting.title : result.output.title,
     lastProgressAt: now,

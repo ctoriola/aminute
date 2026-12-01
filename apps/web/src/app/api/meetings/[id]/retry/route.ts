@@ -24,7 +24,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/meetings/[id]/r
     const batch = adminDb().batch();
     files.docs.forEach((d) => batch.update(d.ref, { status: "uploaded", attempts: 0, nextAttemptAt: null, error: null }));
     const now = new Date();
-    batch.update(ref, { status: resumeAt, error: null, lastProgressAt: now, updatedAt: now });
+    batch.update(ref, { status: resumeAt, error: null, summaryBusyRuns: 0, lastProgressAt: now, updatedAt: now });
     await batch.commit();
 
     after(() => runAdvance(id).then(() => undefined));
