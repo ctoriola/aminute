@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { assertOwnKey, signedGetUrl, signedPutUrl } from "./b2";
+import { assertOwnKey, normaliseEndpoint, signedGetUrl, signedPutUrl } from "./b2";
 
 describe("b2 storage", () => {
   beforeEach(() => {
@@ -8,6 +8,14 @@ describe("b2 storage", () => {
     process.env.B2_BUCKET = "aminute-recordings";
     process.env.B2_KEY_ID = "keyid";
     process.env.B2_APPLICATION_KEY = "secret";
+  });
+
+  it("accepts the endpoint in the forms people paste", () => {
+    const want = { endpoint: "https://s3.eu-central-003.backblazeb2.com", region: "eu-central-003" };
+    expect(normaliseEndpoint("s3.eu-central-003.backblazeb2.com")).toEqual(want);
+    expect(normaliseEndpoint(" https://s3.eu-central-003.backblazeb2.com/ ")).toEqual(want);
+    expect(normaliseEndpoint("https://aminute-recordings.s3.eu-central-003.backblazeb2.com")).toEqual(want);
+    expect(normaliseEndpoint("aminute-recordings")).toBeNull();
   });
 
   it("only accepts keys in the caller's folder with the spec layout", () => {

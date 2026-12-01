@@ -17,7 +17,9 @@ export function errorResponse(err: unknown, headers?: HeadersInit): Response {
     if (err.retryAfterSeconds) h.set("Retry-After", String(err.retryAfterSeconds));
     return Response.json({ error: err.code }, { status: err.status, headers: h });
   }
-  console.error(JSON.stringify({ step: "api", code: "internal_error", name: (err as Error)?.name }));
+  // Name and a short message only: never request bodies, tokens or URLs with signatures.
+  const message = ((err as Error)?.message ?? "").replace(/https?:\/\/\S+/g, "<url>").slice(0, 120);
+  console.error(JSON.stringify({ step: "api", code: "internal_error", name: (err as Error)?.name, message }));
   return Response.json({ error: "internal_error" }, { status: 500, headers });
 }
 
