@@ -19,8 +19,10 @@ next-env.d.ts
 .vercel/
 .turbo/
 coverage/
-supabase/.temp/
-supabase/.branches/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/
 
 # os / editor
 .DS_Store

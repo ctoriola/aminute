@@ -19,5 +19,5 @@ How to test
 - P0.7 done: https://aminute-web.vercel.app shows the start page.
 
 Charles must do next
-- P1.1 CHECKPOINT: create the Supabase project (free plan, London).
+- P1.1 CHECKPOINT: create the Firebase project (Spark plan, Firestore in London `europe-west2`). See DECISIONS.md.
 - P1.6 CHECKPOINT (new, see DECISIONS.md): create the Backblaze B2 bucket and key.

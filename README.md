@@ -1,6 +1,6 @@
 # A Minute
 
-A Chrome extension and Vercel web app that records online and in-person meetings, then produces meeting minutes, highlights and action points. Runs free (Free mode: Groq Whisper and Google Gemini) or at best quality (Pro mode: AssemblyAI and Claude).
+A Chrome extension and Vercel web app that records online and in-person meetings, then produces meeting minutes, highlights and action points. Runs free (Free mode: Groq Whisper and Google Gemini) or at best quality (Pro mode: AssemblyAI and Claude). Sign-in and database: Firebase. Recordings: Backblaze B2.
 
 ## Layout
 
