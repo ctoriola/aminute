@@ -75,4 +75,5 @@ Not yet verified with live providers
 Charles must do
 - P1.6 CHECKPOINT: Backblaze B2 bucket and key (names in `apps/web/.env.example`).
 - Vercel: `INTERNAL_SECRET` (random 32+ characters) so long meetings can continue in a fresh function run.
+- Vercel > Settings > Functions: turn on Fluid Compute (free on Hobby; raises the function limit from 60 to 300 seconds). Then the pipeline routes go back to 300 seconds.
 - P3.13 CHECKPOINT: Resend details (key and sender) for the minutes email.
