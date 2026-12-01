@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/meetings", label: "Meetings" },
+  { href: "/record", label: "Record" },
   { href: "/upload", label: "Upload" },
   { href: "/settings", label: "Settings" },
 ];
