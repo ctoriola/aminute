@@ -1,0 +1,51 @@
+[00:00:04] Me: Good morning everyone. Can you all hear me? Okay, let's start. Today is about the website launch for the Lekki store, the budget, and who is doing what before the launch.
+[00:00:19] Remote A: Morning Charles. Yes, loud and clear.
+[00:00:22] Remote B: Good morning. I can hear you.
+[00:00:27] Me: Tunde, you've been talking to the developers. Where are we with the site?
+[00:00:33] Remote A: So the design is done and approved. The developers finished the product pages last week. What is left is the payment integration with Paystack and the delivery fee calculator. They said they need about one more week for both.
+[00:01:02] Me: One week from today?
+[00:01:05] Remote A: Yes, from today. So roughly next Tuesday.
+[00:01:10] Remote B: And testing? Because the last time we rushed it, customers were paying twice.
+[00:01:16] Remote A: True. I asked them to add two days of testing after the payment work, so realistically we are looking at Thursday the 10th for everything to be ready.
+[00:01:40] Me: Okay. Ngozi, from the marketing side, what do you need before launch?
+[00:01:46] Remote B: I need final product photos for the twenty bestsellers, and I need the launch date confirmed so I can book the Instagram ads. If we launch on the 12th, which is a Saturday, I need to book the ads by this Friday.
+[00:02:15] Me: So the plan is launch on Saturday the 12th.
+[00:02:19] Remote A: I am comfortable with that if testing finishes on the 10th.
+[00:02:24] Me: Good. Then it's agreed: we launch on Saturday 12 December, and if testing is not done by the 10th we move it by one week, not more.
+[00:02:38] Remote B: Agreed.
+[00:02:40] Remote A: Agreed.
+[00:03:02] Me: Next is the budget. The original budget for the launch was one point five million naira. Ngozi, how much of that is ads?
+[00:03:12] Remote B: I planned four hundred thousand for ads, spread over two weeks. Then one hundred and fifty thousand for the photographer.
+[00:03:25] Remote A: The developers' last invoice is six hundred thousand, and they want fifty percent upfront for the payment work, so three hundred thousand now.
+[00:03:40] Me: That brings us to about one point one five million so far. What else?
+[00:03:47] Remote B: Branded bags for the first orders. I got a quote of one hundred and twenty thousand for five hundred bags.
+[00:04:00] Me: Okay, so we are around one point two seven million. We still have room. I'll approve the three hundred thousand for the developers today.
+[00:04:12] Remote A: Thank you. I'll send you their account details after this call.
+[00:04:30] Remote B: For the bags, should I go ahead?
+[00:04:34] Me: Get one more quote first. If the second quote is cheaper, take it. Either way, order by the end of next week so they arrive before launch.
+[00:04:48] Remote B: Okay, I will get a second quote by Thursday and place the order by Friday the 11th at the latest.
+[00:05:20] Me: Third item, delivery. Tunde, are we still using the same dispatch company?
+[00:05:27] Remote A: Yes, but they increased their price for Ajah and Sangotedo. Lekki Phase 1 is still two thousand five hundred, but Ajah is now four thousand.
+[00:05:41] Remote B: Four thousand will put people off. Can we absorb part of it?
+[00:05:47] Me: Let's not decide that today. Tunde, can you compare with one other dispatch company and bring the numbers to the next meeting?
+[00:05:56] Remote A: Yes, I'll do that.
+[00:06:30] Me: Ngozi, the photographer. When can she come?
+[00:06:35] Remote B: She can come on Monday or Wednesday next week. She needs the products ready on a table with good light.
+[00:06:44] Me: Let's do Monday. I'll make sure the store manager prepares the twenty products on Sunday evening.
+[00:06:52] Remote B: Perfect. I will confirm Monday with her today.
+[00:08:10] Remote A: One more thing. The developers asked who will own the Paystack account. They need someone to complete the business verification.
+[00:08:20] Me: That should be me, as the director. What do they need?
+[00:08:25] Remote A: The CAC documents and a utility bill. I'll forward their email.
+[00:08:31] Me: Okay, send it and I will upload the documents by tomorrow.
+[00:09:45] Remote B: Charles, should we do a soft launch to friends and family before the 12th? It would help us catch problems.
+[00:09:53] Me: I like that. Maybe on the 11th, the day before.
+[00:09:58] Remote A: That works if testing is done on the 10th. I'll ask the developers to keep a discount code ready for the soft launch.
+[00:10:08] Me: Good idea. But we have not agreed on the discount amount, so let's leave the amount open for now.
+[00:11:20] Me: Let me summarise what I have. Tunde follows up the developers for payment and delivery fee work, with testing done by the 10th. Ngozi books the ads by Friday and confirms the photographer for Monday. Ngozi also gets a second quote for the bags. Tunde compares dispatch companies. I approve the developer payment today and upload the Paystack documents tomorrow.
+[00:12:02] Remote A: That's correct. Also the soft launch on the 11th.
+[00:12:06] Me: Yes, soft launch on the 11th, public launch on the 12th.
+[00:12:40] Remote B: When do we meet again?
+[00:12:43] Me: Same time next Tuesday. We'll review testing progress and the dispatch numbers.
+[00:12:52] Remote A: Fine by me.
+[00:12:54] Remote B: Okay. Thank you, Charles.
+[00:12:57] Me: Thank you both. Bye for now.
