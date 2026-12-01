@@ -96,3 +96,18 @@ How to test
 
 Not done
 - P4.15 Reprocess in Pro: needs Pro mode (P3.18).
+
+## Phases 5 to 7: Chrome extension (2026-12-01)
+
+What works
+- P5: manifest and permissions, fixed dev ID `kjfmcpehbfpifhgkkkjdfefgphapmoce`, Firebase sign-in with the 6-digit code (session survives closing the popup and restarting Chrome), first-run notices, microphone permission page, main screen (Online this tab / In person, title from the tab, Pro switch when available, Start, latest 5 meetings).
+- P6: one offscreen document; tab capture with playback so the call stays audible; mic with echo cancellation; separate tab and mic tracks; 30-minute segments; chunks in IndexedDB every 5 seconds; state survives the popup closing; REC / II badge; pause and resume; levels every 500 ms; auto-stop when the meeting tab closes or at 3 hours; tracks stopped on Stop; platform from the host name; headphones tip.
+- P7: meeting created on Stop, files joined per track and segment, direct upload to B2 with progress, processing started; failed uploads wait and retry every 5 minutes, when back online and when Chrome starts (badge shows how many wait); Retry now and Download audio in the popup; ID token refreshed before each call; "Processing" with Open in dashboard and sync every 30 seconds.
+
+How to test
+- Install: unzip `a-minute-extension-dev.zip`, open chrome://extensions, turn on Developer mode, Load unpacked, choose the `a-minute-extension` folder.
+- Build yourself: `pnpm --filter extension build` (points at https://aminute-web.vercel.app); load `apps/extension/.output/chrome-mv3`.
+- Checked here in Chromium with a fake microphone (against the emulators): stable ID, sign-in, notices, session after reopening, online blocked on non-meeting pages, in-person recording with REC/II badge, pause excluded from the audio, stop, meeting created, upload reached storage, waiting-upload list and badge, audio download.
+
+Not yet verified
+- Online (tab) capture on a real Google Meet, Zoom or Teams call: needs a real Chrome with a meeting.
