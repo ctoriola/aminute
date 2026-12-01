@@ -4,7 +4,7 @@ import { APP_NAME } from "@aminute/shared";
 import { MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,15 +22,41 @@ const NAV = [
   { href: "/settings", label: "Settings" },
 ];
 
-/** Header with navigation; sends signed-out users to /login. */
-export function AppShell({ children }: { children: ReactNode }) {
-  const { user, ready, signOut } = useAuth();
+/** Sends signed-out users to /login (reads the URL, so it sits inside Suspense). */
+function SignedOutRedirect() {
+  const { user, ready } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-
   useEffect(() => {
     if (ready && !user) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [ready, user, router, pathname]);
+  return null;
+}
+
+function NavLinks() {
+  const pathname = usePathname();
+  return (
+    <>
+      {NAV.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href}
+          className={cn(
+            "rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground",
+            pathname.startsWith(item.href) && "bg-muted text-foreground",
+          )}
+        >
+          {item.label}
+        </Link>
+      ))}
+    </>
+  );
+}
+
+/** Header with navigation; sends signed-out users to /login. */
+export function AppShell({ children }: { children: ReactNode }) {
+  const { signOut } = useAuth();
+  const router = useRouter();
 
   const handleSignOut = async () => {
     await signOut();
@@ -39,24 +65,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
+      <Suspense fallback={null}>
+        <SignedOutRedirect />
+      </Suspense>
       <header className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-4 px-4">
           <Link href="/meetings" className="font-semibold tracking-tight">
             {APP_NAME}
           </Link>
           <nav className="hidden flex-1 items-center gap-1 sm:flex">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground",
-                  pathname.startsWith(item.href) && "bg-muted text-foreground",
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
+            <Suspense fallback={null}>
+              <NavLinks />
+            </Suspense>
           </nav>
           <div className="ml-auto hidden sm:block">
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
