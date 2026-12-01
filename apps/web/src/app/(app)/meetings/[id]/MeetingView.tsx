@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { IN_PROGRESS_STATUSES, ModeBadge, StatusBadge, meetingErrorMessage } from "@/components/meetings/StatusBadge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, friendlyError } from "@/lib/api/client";
 import { useActionItems, useMeeting, useMeetingOutput } from "@/lib/data/meetings";
@@ -74,6 +74,11 @@ export function MeetingView({ id }: { id: string }) {
           <span>{when}</span>
           <ModeBadge mode={meeting.pipelineMode} />
           <StatusBadge status={meeting.status} />
+          {ready && (
+            <a href={`/api/meetings/${id}/docx`} className={buttonVariants({ variant: "outline", size: "sm", className: "ml-auto" })} download>
+              Download Word
+            </a>
+          )}
         </div>
       </header>
 
