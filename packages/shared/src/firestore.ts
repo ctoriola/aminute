@@ -48,7 +48,7 @@ export const TranscriptionProviderNameSchema = z.enum([
   "gemini",
   "assemblyai",
 ]);
-export const SummaryProviderNameSchema = z.enum(["gemini", "claude"]);
+export const SummaryProviderNameSchema = z.enum(["gemini", "claude", "groq"]);
 export const AudioRetentionDaysSchema = z.union([
   z.literal(3),
   z.literal(7),

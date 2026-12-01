@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { routeTranscription, summaryProviderFor } from "./router";
+import { routeTranscription, summaryFallbackFor, summaryProviderFor } from "./router";
 
 describe("routeTranscription (spec 7.1)", () => {
   it.each([
@@ -17,5 +17,7 @@ describe("routeTranscription (spec 7.1)", () => {
   it("picks the summary provider by mode", () => {
     expect(summaryProviderFor("free")).toBe("gemini");
     expect(summaryProviderFor("pro")).toBe("claude");
+    expect(summaryFallbackFor("free")).toBe("groq");
+    expect(summaryFallbackFor("pro")).toBeNull();
   });
 });

@@ -34,3 +34,8 @@ export function routeTranscription(
 export function summaryProviderFor(mode: PipelineMode): "gemini" | "claude" {
   return mode === "pro" ? "claude" : "gemini";
 }
+
+/** Free mode: Groq's text model writes the minutes when Gemini fails or is busy. Pro has no fallback (privacy). */
+export function summaryFallbackFor(mode: PipelineMode): "groq" | null {
+  return mode === "pro" ? null : "groq";
+}

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createGeminiSummariser } from "@/lib/ai/gemini";
+import { createGroqSummariser } from "@/lib/ai/groq";
 import { adminDb } from "@/lib/firebase/admin";
 import { appUrl } from "@/lib/http/secrets";
 import { signedGetUrl } from "@/lib/storage/b2";
@@ -18,7 +19,7 @@ export function pipelineDeps(): AdvanceDeps {
     now: () => new Date(),
     budgetMs: ADVANCE_BUDGET_MS,
     transcribers: { groq: createGroqProvider(), gemini: createGeminiTranscriber() },
-    summarisers: { gemini: createGeminiSummariser() },
+    summarisers: { gemini: createGeminiSummariser(), groq: createGroqSummariser() },
     signedGetUrl: (key) => signedGetUrl(key),
     continueLater: async (meetingId) => {
       const secret = process.env.INTERNAL_SECRET;

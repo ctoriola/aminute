@@ -9,7 +9,7 @@ import {
 import { Timestamp, type Firestore } from "firebase-admin/firestore";
 import { buildSummaryUserMessage, SUMMARY_SYSTEM_PROMPT } from "@/lib/ai/prompt";
 import type { SummaryProvider } from "@/lib/ai/types";
-import { routeTranscription, summaryProviderFor, type ProviderName } from "@/lib/transcription/router";
+import { routeTranscription, summaryFallbackFor, summaryProviderFor, type ProviderName } from "@/lib/transcription/router";
 import type { TranscribeResult, TranscriptionProvider } from "@/lib/transcription/types";
 import { ProviderError, isTransient, safeDetail } from "./errors";
 import { formatTranscript } from "./formatTranscript";
@@ -37,7 +37,7 @@ export type AdvanceDeps = {
   /** Spec: 240 seconds. */
   budgetMs: number;
   transcribers: Partial<Record<ProviderName, TranscriptionProvider>>;
-  summarisers: Partial<Record<"gemini" | "claude", SummaryProvider>>;
+  summarisers: Partial<Record<"gemini" | "claude" | "groq", SummaryProvider>>;
   signedGetUrl: (key: string) => Promise<string>;
   /** Starts a fresh advance run (POST /api/internal/advance/{id}). Called after the lock is released. */
   continueLater: (meetingId: string) => Promise<void>;
@@ -352,15 +352,44 @@ async function summarise(
     }),
   };
 
-  let result: Awaited<ReturnType<SummaryProvider["summarise"]>> | null = null;
-  for (let attempt = 0; !result; attempt++) {
-    const t0 = deps.now().getTime();
+  const fallbackName = summaryFallbackFor(meeting.pipelineMode);
+  const fallback = fallbackName ? deps.summarisers[fallbackName] : undefined;
+  const asProviderError = (err: unknown) =>
+    err instanceof ProviderError ? err : new ProviderError("provider_error", undefined, describe(err));
+
+  /** Primary, then (Free mode) Groq straight away. Throws the error that decides what happens next. */
+  const writeMinutes = async () => {
+    let t0 = deps.now().getTime();
     try {
-      result = await provider.summarise(input);
+      const r = await provider.summarise(input);
       log({ meetingId, provider: providerName, step: "summarise", code: "done", ms: deps.now().getTime() - t0 });
+      return { ...r, provider: providerName as SummaryProvider["name"] };
     } catch (err) {
-      const pe = err instanceof ProviderError ? err : new ProviderError("provider_error", undefined, describe(err));
-      log({ meetingId, provider: providerName, step: "summarise", code: pe.code, detail: pe.detail, ms: deps.now().getTime() - t0 });
+      const primaryErr = asProviderError(err);
+      log({ meetingId, provider: providerName, step: "summarise", code: primaryErr.code, detail: primaryErr.detail, ms: deps.now().getTime() - t0, fallback: fallback ? fallbackName : undefined });
+      if (!fallback || !fallbackName) throw primaryErr;
+      t0 = deps.now().getTime();
+      try {
+        const r = await fallback.summarise(input);
+        log({ meetingId, provider: fallbackName, step: "summarise", code: "done", ms: deps.now().getTime() - t0 });
+        return { ...r, provider: fallbackName as SummaryProvider["name"] };
+      } catch (err2) {
+        const fbErr = asProviderError(err2);
+        log({ meetingId, provider: fallbackName, step: "summarise", code: fbErr.code, detail: fbErr.detail, ms: deps.now().getTime() - t0 });
+        // If either was only busy or rate-limited, it's worth waiting and trying again.
+        if (isTransient(primaryErr)) throw primaryErr;
+        if (isTransient(fbErr)) throw fbErr;
+        throw primaryErr;
+      }
+    }
+  };
+
+  let result: Awaited<ReturnType<typeof writeMinutes>> | null = null;
+  for (let attempt = 0; !result; attempt++) {
+    try {
+      result = await writeMinutes();
+    } catch (err) {
+      const pe = asProviderError(err);
       if (!isTransient(pe)) return fail(`summarizing:${pe.code}`);
       const delay = SUMMARY_RETRY_DELAYS_MS[attempt];
       // Busy or rate-limited: wait and retry in this run while time allows (another call may take up to a minute).
@@ -384,7 +413,7 @@ async function summarise(
     userId: meeting.userId,
     output: result.output,
     editedOutput: null,
-    provider: providerName,
+    provider: result.provider,
     model: result.model,
     promptVersion: PROMPT_VERSION,
     inputTokens: result.inputTokens ?? null,
@@ -417,7 +446,7 @@ async function summarise(
     status: "ready",
     error: null,
     summaryBusyRuns: 0,
-    summaryProvider: providerName,
+    summaryProvider: result.provider,
     title: meeting.title?.trim() ? meeting.title : result.output.title,
     lastProgressAt: now,
     updatedAt: now,

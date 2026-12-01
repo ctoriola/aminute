@@ -288,5 +288,26 @@ describe("advance (spec 7.8)", () => {
     tick(31_000);
     expect(await advance("m9", d)).toBe("ready");
   });
+
+  it("switches to Groq at once when Gemini is busy writing the minutes", async () => {
+    await seed("m10", [{ track: "mic", segment: 0 }]);
+    const gemini: SummaryProvider = { name: "gemini", async summarise() { throw new ProviderError("unavailable", 30_000, "http_503"); } };
+    const groq: SummaryProvider = { name: "groq", async summarise() { return { output: OUTPUT, model: "openai/gpt-oss-120b" }; } };
+    const slept: number[] = [];
+    const d = deps({ summarisers: { gemini, groq }, sleep: async (ms) => { slept.push(ms); } });
+    expect(await advance("m10", d)).toBe("ready");
+    expect(slept).toEqual([]); // no waiting
+    expect((await meeting("m10")).summaryProvider).toBe("groq");
+    expect((await db.doc("meetingOutputs/m10").get()).get("provider")).toBe("groq");
+  });
+
+  it("fails with Gemini's error when both fail for real", async () => {
+    await seed("m11", [{ track: "mic", segment: 0 }]);
+    const gemini: SummaryProvider = { name: "gemini", async summarise() { throw new ProviderError("invalid_output"); } };
+    const groq: SummaryProvider = { name: "groq", async summarise() { throw new ProviderError("provider_error", undefined, "http_400"); } };
+    const d = deps({ summarisers: { gemini, groq }, sleep: async () => {} });
+    expect(await advance("m11", d)).toBe("failed");
+    expect((await meeting("m11")).error).toBe("summarizing:invalid_output");
+  });
 });
 
