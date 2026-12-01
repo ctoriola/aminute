@@ -8,3 +8,8 @@ onlyBuiltDependencies:
   - unrs-resolver
   - esbuild
   - spawn-sync
+
+# jwks-rsa 4 (CommonJS) requires jose 6, which is ESM-only. Vercel's runtime refuses
+# require() of ESM, which breaks firebase-admin/auth. jose 5 has the same API with a CJS build.
+overrides:
+  "jwks-rsa>jose": "^5.10.0"
