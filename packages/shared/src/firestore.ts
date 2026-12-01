@@ -129,6 +129,8 @@ export const UtteranceSchema = z.object({
   startMs: z.number().nonnegative(),
   endMs: z.number().nonnegative(),
   text: z.string(),
+  /** Whisper only: kept so the merge step can drop silent segments. */
+  noSpeechProb: z.number().optional(),
 });
 export type Utterance = z.infer<typeof UtteranceSchema>;
 

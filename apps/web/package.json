@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "test:emulator": "cd ../.. && firebase/node_modules/.bin/firebase emulators:exec --only firestore --project demo-aminute \"pnpm --filter web exec vitest run -c vitest.emulator.config.mts\""
   },
   "dependencies": {
     "@aminute/shared": "workspace:*",
