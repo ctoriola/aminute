@@ -7,6 +7,7 @@ import { signedGetUrl } from "@/lib/storage/b2";
 import { createGeminiTranscriber } from "@/lib/transcription/gemini";
 import { createGroqProvider } from "@/lib/transcription/groq";
 import { advance, type AdvanceDeps, type AdvanceOutcome } from "./advance";
+import { onMeetingReady } from "./notify";
 
 export const ADVANCE_BUDGET_MS = 240_000;
 
@@ -28,8 +29,7 @@ export function pipelineDeps(): AdvanceDeps {
       });
       if (!res.ok) throw new Error(`continue_http_${res.status}`);
     },
-    // Email (P3.13) and outgoing webhook (P3.16) are added here.
-    onReady: async () => {},
+    onReady: (meetingId) => onMeetingReady(meetingId),
     webhookUrl: `${appUrl()}/api/webhooks/assemblyai`,
   };
 }
