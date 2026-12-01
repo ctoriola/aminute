@@ -79,3 +79,20 @@ Charles must do
 
 First live test
 - Upload `fixtures/audio/shop-meeting-synthetic.mp3` at https://aminute-web.vercel.app/upload and compare the minutes with `fixtures/audio/README.md`.
+
+## Phase 4: Meeting review UI (2026-12-01)
+
+What works
+- Meetings list (title, date, duration, mode icon, Free/Pro, status, newest first, empty state).
+- Meeting page: editable title, details, actions menu (Download Word, Download PDF, Email minutes, Regenerate, Delete), live status, failed state with Retry.
+- Speakers panel: Me prefilled with your name, other labels with the AI's suggestions; save, then optionally regenerate the minutes with the names.
+- Tabs: Summary (summary, highlights, points to check), Minutes (topics, decisions, open questions, next meeting), Action points (done, inline edit, add, delete), Transcript (coloured labels, search with highlights).
+- Edit mode across Summary and Minutes, Save, Reset to AI version; plain-text Copy minutes and Copy action points.
+- Dashboard recording (`/record`) and Word export (added at the user's request).
+
+How to test
+- `pnpm --filter web test` (60), `pnpm --filter web test:emulator` (14).
+- Checked in a browser against the emulators: 21 checks covering every item above; Word and PDF downloads verified by reading their text.
+
+Not done
+- P4.15 Reprocess in Pro: needs Pro mode (P3.18).
