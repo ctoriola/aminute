@@ -66,9 +66,9 @@ export default function PrivacyPage() {
           Backblaze B2 (audio storage), Vercel (web app hosting) and Resend (email).
         </p>
         <p>
-          <span className="font-medium text-foreground">Free mode:</span> Groq (speech to text, and writing the
-          minutes when Gemini is unavailable) and Google Gemini (speech to text with speaker labels, and writing the
-          minutes).
+          <span className="font-medium text-foreground">Free mode:</span> Google Gemini (speech to text with speaker
+          labels, and writing the minutes) and Groq (speech to text and writing the minutes when Gemini is busy or
+          unavailable).
         </p>
         <p>
           <span className="font-medium text-foreground">Pro mode:</span> AssemblyAI (speech to text) and Anthropic

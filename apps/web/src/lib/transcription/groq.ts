@@ -44,37 +44,59 @@ export function segmentsToUtterances(json: unknown): Utterance[] {
 
 type GroqLike = Pick<Groq, "audio">;
 
+/** Main Whisper model first, then a different backup model ("none" turns the backup off). */
+export function whisperModels(env: Record<string, string | undefined> = process.env): string[] {
+  const main = env.GROQ_WHISPER_MODEL || "whisper-large-v3";
+  const backup = env.GROQ_WHISPER_FALLBACK_MODEL || (main === "whisper-large-v3-turbo" ? "whisper-large-v3" : "whisper-large-v3-turbo");
+  return backup === "none" || backup === main ? [main] : [main, backup];
+}
+
 export function createGroqProvider(client?: GroqLike): TranscriptionProvider {
   const groq = () => client ?? new Groq({ apiKey: process.env.GROQ_API_KEY });
+
+  async function transcribeWith(model: string, audio: AudioInput, opts: TranscribeOptions): Promise<TranscribeResult> {
+    const common = {
+      model,
+      language: opts.language,
+      response_format: "verbose_json" as const,
+      temperature: 0,
+      prompt: vocabularyPrompt(opts.vocabulary),
+    };
+    try {
+      const res = audio.bytes
+        ? await groq().audio.transcriptions.create({
+            ...common,
+            file: await toFile(audio.bytes, `audio.${audio.mimeType.split("/")[1]?.split(";")[0] ?? "webm"}`, {
+              type: audio.mimeType,
+            }),
+          })
+        : await groq().audio.transcriptions.create({ ...common, url: audio.signedUrl });
+      return { kind: "done", utterances: segmentsToUtterances(res) };
+    } catch (err) {
+      if (err instanceof ProviderError) throw err;
+      const e = err as { status?: number; headers?: Headers | Record<string, string>; message?: string; name?: string };
+      if (typeof e.status === "number") {
+        const retry = e.headers instanceof Headers ? e.headers.get("retry-after") : e.headers?.["retry-after"];
+        throw providerErrorFromStatus(e.status, retry, e.message);
+      }
+      throw new ProviderError("provider_error", undefined, `${e.name ?? "error"}: ${safeDetail(e.message)}`);
+    }
+  }
+
   return {
     name: "groq",
     async transcribe(audio: AudioInput, opts: TranscribeOptions): Promise<TranscribeResult> {
       if (audio.bytes && audio.bytes.length > GROQ_MAX_UPLOAD_BYTES) throw new ProviderError("too_large");
-      const common = {
-        model: process.env.GROQ_WHISPER_MODEL || "whisper-large-v3",
-        language: opts.language,
-        response_format: "verbose_json" as const,
-        temperature: 0,
-        prompt: vocabularyPrompt(opts.vocabulary),
-      };
-      try {
-        const res = audio.bytes
-          ? await groq().audio.transcriptions.create({
-              ...common,
-              file: await toFile(audio.bytes, `audio.${audio.mimeType.split("/")[1]?.split(";")[0] ?? "webm"}`, {
-                type: audio.mimeType,
-              }),
-            })
-          : await groq().audio.transcriptions.create({ ...common, url: audio.signedUrl });
-        return { kind: "done", utterances: segmentsToUtterances(res) };
-      } catch (err) {
-        if (err instanceof ProviderError) throw err;
-        const e = err as { status?: number; headers?: Headers | Record<string, string>; message?: string; name?: string };
-        if (typeof e.status === "number") {
-          const retry = e.headers instanceof Headers ? e.headers.get("retry-after") : e.headers?.["retry-after"];
-          throw providerErrorFromStatus(e.status, retry, e.message);
+      // Groq's Free tier limits audio per model (from 14 Dec 2026: 30 min/hour, 2 h/day), so when the main Whisper
+      // model is rate-limited the other one, which has its own allowance, is tried once.
+      const models = whisperModels();
+      for (let i = 0; ; i++) {
+        try {
+          return await transcribeWith(models[i]!, audio, opts);
+        } catch (err) {
+          if (err instanceof ProviderError && err.code === "rate_limited" && i + 1 < models.length) continue;
+          throw err;
         }
-        throw new ProviderError("provider_error", undefined, `${e.name ?? "error"}: ${safeDetail(e.message)}`);
       }
     },
   };

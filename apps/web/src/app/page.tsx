@@ -509,7 +509,7 @@ export default function Home() {
                 <p className="text-xs font-semibold tracking-[0.16em] text-muted-foreground">FREE MODE</p>
                 <p className="mt-4 text-5xl font-semibold tracking-[-0.04em]">₦0</p>
                 <p className="mt-1 text-sm text-muted-foreground">Within the providers&apos; free limits</p>
-                <p className="mt-5 text-sm leading-6 text-muted-foreground">For your own meetings. Groq Whisper and Google Gemini do the work.</p>
+                <p className="mt-5 text-sm leading-6 text-muted-foreground">For your own meetings. Google Gemini does the work, with Groq as a backup.</p>
                 <ul className="mt-6 space-y-3 text-sm">
                   {["Live recording and uploads", "Minutes, highlights and action points", "Word, PDF, email and WhatsApp copy", "Speaker names and editing"].map((t) => (
                     <li key={t} className="flex gap-2">

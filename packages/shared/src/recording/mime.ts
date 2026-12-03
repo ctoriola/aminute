@@ -7,13 +7,13 @@ export const SEGMENT_MS = 30 * 60 * 1000;
 export const MAX_RECORDING_MS = 3 * 60 * 60 * 1000;
 
 /**
- * Picks a MediaRecorder type. Single tracks go to Gemini, whose documented audio types include AAC (MP4) but not WebM,
- * so they prefer MP4 where the browser can record it. Mic and tab tracks go to Groq, which takes WebM/Opus.
+ * Picks a MediaRecorder type. Every Free track now goes to Gemini first (Groq's Free tier limits from 14 Dec 2026),
+ * and Gemini's documented audio types include AAC but not WebM, so AAC in MP4 comes first for all tracks. WebM/Opus
+ * is next (Groq, the backup, and AssemblyAI take it); a plain "audio/mp4" without a named codec comes last, since
+ * it may hold Opus. The track is kept in the signature so a track-specific choice can come back without changes.
  */
-export function pickMimeType(track: AudioTrack, isSupported: (t: string) => boolean): string | null {
-  const mp4 = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4"];
-  const webm = ["audio/webm;codecs=opus", "audio/webm"];
-  const order = track === "single" ? [...mp4, ...webm] : [...webm, ...mp4];
+export function pickMimeType(_track: AudioTrack, isSupported: (t: string) => boolean): string | null {
+  const order = ["audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
   return order.find((t) => isSupported(t)) ?? null;
 }
 

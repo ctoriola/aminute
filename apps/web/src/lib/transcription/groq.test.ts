@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { createGroqProvider, segmentsToUtterances, vocabularyPrompt } from "./groq";
+import { createGroqProvider, segmentsToUtterances, vocabularyPrompt, whisperModels } from "./groq";
 import { ProviderError } from "@/lib/pipeline/errors";
 
 const opts = { track: "mic" as const, language: "en" as const, vocabulary: ["Adaeze", " MANDEXA "] };
@@ -44,6 +44,31 @@ describe("groq provider", () => {
       code: "rate_limited",
       retryAfterMs: 12_000,
     });
+  });
+
+  it("tries the backup Whisper model once when the main one is rate-limited", async () => {
+    const create = vi
+      .fn()
+      .mockRejectedValueOnce({ status: 429, headers: new Headers({ "retry-after": "60" }) })
+      .mockResolvedValueOnce({ segments: [{ start: 0, end: 1, text: "Hi" }] });
+    const p = createGroqProvider({ audio: { transcriptions: { create } } } as never);
+    await expect(p.transcribe({ signedUrl: "u", mimeType: "audio/webm" }, opts)).resolves.toMatchObject({ kind: "done" });
+    expect(create.mock.calls.map((c) => c[0].model)).toEqual(["whisper-large-v3", "whisper-large-v3-turbo"]);
+  });
+
+  it("does not switch models for errors other than rate limits", async () => {
+    const create = vi.fn().mockRejectedValue({ status: 400, message: "bad audio" });
+    const p = createGroqProvider({ audio: { transcriptions: { create } } } as never);
+    await expect(p.transcribe({ signedUrl: "u", mimeType: "audio/webm" }, opts)).rejects.toMatchObject({ code: "provider_error" });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [{}, ["whisper-large-v3", "whisper-large-v3-turbo"]],
+    [{ GROQ_WHISPER_MODEL: "whisper-large-v3-turbo" }, ["whisper-large-v3-turbo", "whisper-large-v3"]],
+    [{ GROQ_WHISPER_FALLBACK_MODEL: "none" }, ["whisper-large-v3"]],
+  ])("picks Whisper models for %o", (env, expected) => {
+    expect(whisperModels(env)).toEqual(expected);
   });
 
   it("rejects uploads over 25 MB as too_large", async () => {
